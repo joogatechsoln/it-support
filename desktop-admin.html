@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>IT Support Desk — Admin</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+:root{
+  --bg:#0d1b2a;--bg2:#112236;--bg3:#163050;
+  --accent:#2563eb;--al:#3b82f6;--ag:rgba(37,99,235,.15);
+  --gl:#22c55e;--aml:#f59e0b;--rl:#ef4444;--purple:#7c3aed;
+  --text:#e2e8f0;--t2:#94a3b8;--t3:#64748b;
+  --bd:rgba(255,255,255,.06);--bd2:rgba(255,255,255,.12);
+  --c:rgba(255,255,255,.03);--c2:rgba(255,255,255,.06);--c3:rgba(255,255,255,.09);
+  --r:10px;--r2:14px;--sidebar:252px;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:var(--bg);color:var(--text);height:100vh;display:flex;overflow:hidden;font-size:14px}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:2px}
+
+/* AUTH */
+.auth-wrap{width:100%;height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+.auth-box{width:380px;background:var(--bg2);border:1px solid var(--bd);border-radius:var(--r2);padding:32px}
+.auth-logo{width:48px;height:48px;background:linear-gradient(135deg,var(--al),var(--accent));border-radius:13px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
+.auth-logo i{font-size:24px;color:#fff}
+.auth-title{font-size:18px;font-weight:700;color:var(--text);text-align:center;margin-bottom:4px}
+.auth-sub{font-size:12px;color:var(--t3);text-align:center;margin-bottom:24px}
+.f-lbl{display:block;font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px;margin-top:10px}
+.f-in{width:100%;background:var(--c2);border:1px solid var(--bd2);border-radius:7px;padding:9px 11px;color:var(--text);font-size:13px;outline:none;font-family:inherit}
+.f-in:focus{border-color:var(--al)}
+.auth-err{font-size:12px;color:var(--rl);margin-top:8px;text-align:center}
+
+/* LAYOUT */
+.sidebar{width:var(--sidebar);background:var(--bg2);border-right:1px solid var(--bd);display:flex;flex-direction:column;flex-shrink:0}
+.brand{padding:16px 14px 12px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:9px}
+.brand-ico{width:32px;height:32px;background:linear-gradient(135deg,var(--al),var(--accent));border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.brand-ico i{font-size:16px;color:#fff}
+.brand-name{font-size:13px;font-weight:700;color:var(--text)}
+.brand-tag{font-size:9px;color:var(--t3)}
+.nav{flex:1;padding:8px 6px;overflow-y:auto}
+.nav-group{font-size:9px;color:var(--t3);font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:10px 8px 4px}
+.nav-btn{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:7px;cursor:pointer;color:var(--t2);font-size:12px;margin-bottom:1px;border:1px solid transparent;transition:all .13s}
+.nav-btn i{font-size:14px;width:16px;text-align:center;flex-shrink:0}
+.nav-btn:hover{background:var(--c2);color:var(--text)}
+.nav-btn.on{background:var(--ag);color:var(--al);border-color:rgba(59,130,246,.2)}
+.nav-btn .nb{margin-left:auto;font-size:9px;background:var(--al);color:#fff;border-radius:9px;padding:1px 6px;font-weight:700}
+.nav-btn .nb.warn{background:var(--aml)}
+.nav-btn .nb.red{background:var(--rl)}
+.sidebar-foot{padding:8px 6px;border-top:1px solid var(--bd)}
+.foot-btn{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:7px;cursor:pointer;color:var(--t3);font-size:12px;transition:all .13s}
+.foot-btn:hover{color:var(--t2);background:var(--c2)}
+.foot-btn i{font-size:14px}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.topbar{height:50px;background:var(--bg);border-bottom:1px solid var(--bd);display:flex;align-items:center;padding:0 20px;gap:12px;flex-shrink:0}
+.topbar-title{font-size:14px;font-weight:600;color:var(--text)}
+.search-wrap{display:flex;align-items:center;gap:7px;background:var(--c2);border:1px solid var(--bd2);border-radius:7px;padding:5px 11px;min-width:180px;margin-left:8px}
+.search-wrap i{font-size:12px;color:var(--t3)}
+.search-wrap input{background:transparent;border:none;outline:none;color:var(--text);font-size:12px;width:100%}
+.search-wrap input::placeholder{color:var(--t3)}
+.ml{margin-left:auto}
+.icon-btn{width:30px;height:30px;border-radius:7px;background:var(--c2);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--t2);transition:all .13s}
+.icon-btn:hover{color:var(--text)}
+.realtime-dot{width:8px;height:8px;border-radius:50%;background:var(--gl);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(1.15)}}
+
+/* CONTENT */
+.content{flex:1;overflow-y:auto;padding:18px 20px}
+.pane{display:none}
+.pane.on{display:block}
+.pg-title{font-size:17px;font-weight:700;color:var(--text);margin-bottom:3px}
+.pg-sub{font-size:12px;color:var(--t3);margin-bottom:16px}
+.sec-label{font-size:10px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--t3);margin-bottom:9px}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-bottom:18px}
+.stat{background:var(--c);border:1px solid var(--bd);border-radius:var(--r2);padding:13px 14px}
+.stat-v{font-size:26px;font-weight:800;color:var(--text);line-height:1}
+.stat-l{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.4px;margin-top:4px;display:flex;align-items:center;gap:4px}
+.stat-l i{font-size:11px}
+
+/* BADGES */
+.badge{font-size:10px;padding:2px 7px;border-radius:6px;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+
+/* TABLE */
+.tbl-wrap{background:var(--c);border:1px solid var(--bd);border-radius:var(--r2);overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;font-weight:700;padding:9px 13px;border-bottom:1px solid var(--bd);text-align:left;background:var(--c2)}
+td{padding:10px 13px;font-size:12px;color:var(--text);border-bottom:1px solid var(--bd);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--c2)}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:10px;padding:2px 8px;border-radius:20px;font-weight:600}
+.pill-open{background:rgba(245,158,11,.12);color:#fbbf24}
+.pill-progress{background:rgba(59,130,246,.12);color:#60a5fa}
+.pill-resolved{background:rgba(22,163,74,.12);color:#4ade80}
+.pill-closed{background:rgba(100,116,139,.12);color:var(--t3)}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.dot-o{background:#fbbf24}
+.dot-p{background:#60a5fa}
+.dot-r{background:#4ade80}
+.dot-c{background:var(--t3)}
+
+/* FILTER ROW */
+.filter-row{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.f-btn{padding:5px 12px;border-radius:6px;border:1px solid var(--bd);background:transparent;color:var(--t3);font-size:11px;cursor:pointer;transition:all .12s}
+.f-btn.on,.f-btn:hover{background:var(--ag);border-color:rgba(59,130,246,.35);color:var(--al)}
+.ml-auto{margin-left:auto}
+.act-btn{padding:5px 12px;border-radius:6px;border:1px solid var(--bd2);background:transparent;color:var(--t2);font-size:11px;cursor:pointer;display:flex;align-items:center;gap:5px;transition:all .12s}
+.act-btn:hover{background:var(--c2)}
+
+/* TICKET DETAIL PANEL */
+.detail-layout{display:grid;grid-template-columns:1fr 320px;gap:14px;align-items:start}
+.detail-card{background:var(--c);border:1px solid var(--bd);border-radius:var(--r2);padding:16px;margin-bottom:12px}
+.detail-card h3{font-size:12px;font-weight:700;color:var(--text);margin-bottom:12px;display:flex;align-items:center;gap:7px;text-transform:uppercase;letter-spacing:.3px}
+.detail-card h3 i{font-size:13px;color:var(--al)}
+.detail-row{display:flex;flex-direction:column;margin-bottom:11px}
+.detail-lbl{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px}
+.detail-val{font-size:13px;color:var(--text);line-height:1.6}
+.status-select{background:var(--c2);border:1px solid var(--bd2);border-radius:7px;padding:7px 10px;color:var(--text);font-size:12px;outline:none;width:100%;cursor:pointer}
+.priority-select{background:var(--c2);border:1px solid var(--bd2);border-radius:7px;padding:7px 10px;color:var(--text);font-size:12px;outline:none;width:100%;cursor:pointer}
+.assign-select{background:var(--c2);border:1px solid var(--bd2);border-radius:7px;padding:7px 10px;color:var(--text);font-size:12px;outline:none;width:100%;cursor:pointer}
+
+/* COMMENTS */
+.comment-item{padding:11px 0;border-bottom:1px solid var(--bd)}
+.comment-item:last-child{border-bottom:none}
+.comment-author{font-size:11px;font-weight:600;color:var(--al);margin-bottom:3px;display:flex;align-items:center;gap:7px}
+.comment-internal{font-size:9px;padding:1px 6px;border-radius:4px;background:rgba(124,58,237,.15);color:#a78bfa}
+.comment-body{font-size:12px;color:var(--text);line-height:1.55}
+.comment-time{font-size:10px;color:var(--t3);margin-top:3px}
+.comment-input-area{display:flex;gap:8px;align-items:flex-end;margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)}
+.comment-input-area textarea{flex:1;background:var(--c2);border:1px solid var(--bd2);border-radius:7px;padding:8px 10px;color:var(--text);font-size:12px;resize:none;outline:none;min-height:54px;font-family:inherit}
+.comment-input-area textarea:focus{border-color:var(--al)}
+
+/* BUTTONS */
+.btn{padding:8px 16px;border-radius:7px;font-size:12px;font-weight:500;cursor:pointer;border:none;display:flex;align-items:center;gap:6px;transition:all .12s}
+.btn-primary{background:var(--al);color:#fff}
+.btn-primary:hover{background:var(--accent)}
+.btn-secondary{background:transparent;color:var(--t2);border:1px solid var(--bd2)}
+.btn-secondary:hover{background:var(--c2);color:var(--text)}
+.btn-success{background:var(--gl);color:#fff}
+.btn-success:hover{background:#16a34a}
+.btn-danger{background:transparent;color:#f87171;border:1px solid rgba(239,68,68,.25)}
+.btn-danger:hover{background:rgba(239,68,68,.08)}
+.btn-sm{padding:5px 11px;font-size:11px}
+
+/* ADMIN CHARTS */
+.admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+.admin-card{background:var(--c);border:1px solid var(--bd);border-radius:var(--r2);padding:14px}
+.admin-card h3{font-size:11px;font-weight:700;color:var(--text);margin-bottom:12px;display:flex;align-items:center;gap:6px;text-transform:uppercase;letter-spacing:.3px}
+.admin-card h3 i{font-size:13px;color:var(--al)}
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.bar-lbl{font-size:11px;color:var(--t3);min-width:76px}
+.bar-track{flex:1;height:6px;background:var(--c3);border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px;transition:width .5s}
+.bar-val{font-size:11px;color:var(--t2);min-width:18px;text-align:right}
+.team-item{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.team-ava{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;flex-shrink:0}
+.team-name{font-size:12px;color:var(--text);flex:1}
+.t-status{font-size:10px;padding:2px 7px;border-radius:7px;font-weight:600}
+.t-online{background:rgba(22,163,74,.12);color:#4ade80}
+.t-busy{background:rgba(245,158,11,.12);color:#fbbf24}
+.t-off{background:rgba(100,116,139,.12);color:var(--t3)}
+
+/* NEW TICKET PANEL */
+.new-ticket-panel{background:var(--c);border:1px solid var(--bd);border-radius:var(--r2);padding:18px;margin-bottom:14px;display:none}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-field{display:flex;flex-direction:column;gap:4px}
+.form-field label{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.4px}
+
+/* PHOTO VIEWER */
+.photo-strip{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.photo-strip img{width:70px;height:70px;object-fit:cover;border-radius:6px;border:1px solid var(--bd);cursor:pointer}
+
+/* REALTIME ALERT */
+.realtime-alert{position:fixed;top:60px;right:20px;background:var(--bg3);border:1px solid var(--al);border-radius:9px;padding:11px 16px;font-size:12px;color:var(--text);z-index:999;opacity:0;transform:translateY(-8px);transition:all .25s;pointer-events:none;display:flex;align-items:center;gap:8px;min-width:250px}
+.realtime-alert.show{opacity:1;transform:translateY(0)}
+.realtime-alert i{font-size:15px;color:var(--al)}
+
+/* SPINNER & TOAST */
+.spinner{display:inline-block;width:13px;height:13px;border:2px solid rgba(59,130,246,.2);border-top-color:var(--al);border-radius:50%;animation:spin .65s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+#toast{position:fixed;bottom:20px;right:20px;background:var(--bg3);border:1px solid var(--bd2);border-radius:9px;padding:10px 15px;font-size:12px;color:var(--text);z-index:9999;opacity:0;transform:translateY(8px);transition:all .22s;pointer-events:none;display:flex;align-items:center;gap:8px;max-width:340px}
+#toast.show{opacity:1;transform:translateY(0)}
+#toast i{font-size:14px}
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="authWrap" style="width:100%;height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg)">
+  <div class="auth-box">
+    <div class="auth-logo"><i class="ti ti-shield-check"></i></div>
+    <div class="auth-title">IT Admin Dashboard</div>
+    <div class="auth-sub">Sign in with your IT admin account</div>
+    <label class="f-lbl">Email</label>
+    <input class="f-in" type="email" id="adminEmail" placeholder="admin@company.com"/>
+    <label class="f-lbl">Password</label>
+    <input class="f-in" type="password" id="adminPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/>
+    <div class="auth-err" id="authErr"></div>
+    <button class="btn btn-primary" onclick="doLogin()" style="width:100%;justify-content:center;margin-top:16px;padding:11px">
+      <i class="ti ti-login"></i>Sign in to admin panel
+    </button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="appWrap" style="display:none;width:100%;height:100vh;display:none;flex-direction:row">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-ico"><i class="ti ti-lifebuoy"></i></div>
+      <div><div class="brand-name">IT Support Desk</div><div class="brand-tag">Admin Dashboard</div></div>
+    </div>
+    <nav class="nav">
+      <div class="nav-group">Overview</div>
+      <div class="nav-btn on" id="nb-dashboard" onclick="go('dashboard')"><i class="ti ti-layout-dashboard"></i>Dashboard</div>
+      <div class="nav-btn" id="nb-tickets" onclick="go('tickets')"><i class="ti ti-ticket"></i>All Tickets<span class="nb warn" id="openBadge">0</span></div>
+      <div class="nav-btn" id="nb-users" onclick="go('users')"><i class="ti ti-users"></i>Users</div>
+      <div class="nav-group">Manage</div>
+      <div class="nav-btn" id="nb-open" onclick="go('open')"><i class="ti ti-clock"></i>Open<span class="nb red" id="openCount">0</span></div>
+      <div class="nav-btn" id="nb-inprogress" onclick="go('inprogress')"><i class="ti ti-progress"></i>In Progress<span class="nb" id="progressCount">0</span></div>
+      <div class="nav-btn" id="nb-resolved" onclick="go('resolved')"><i class="ti ti-circle-check"></i>Resolved</div>
+      <div class="nav-group">Reports</div>
+      <div class="nav-btn" id="nb-admin" onclick="go('admin')"><i class="ti ti-chart-bar"></i>Analytics</div>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="foot-btn" onclick="doSignout()"><i class="ti ti-logout"></i>Sign out (<span id="adminName">Admin</span>)</div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <span class="topbar-title" id="pgTitle">Dashboard</span>
+      <div class="search-wrap" style="margin-left:12px">
+        <i class="ti ti-search"></i>
+        <input type="text" id="globalSearch" placeholder="Search tickets…" oninput="searchTickets(this.value)"/>
+      </div>
+      <div class="ml" style="display:flex;align-items:center;gap:10px">
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--t3)">
+          <div class="realtime-dot"></div>Live
+        </div>
+        <div class="icon-btn" onclick="refreshAll()" title="Refresh"><i class="ti ti-refresh"></i></div>
+        <div class="icon-btn" title="Export CSV" onclick="exportCSV()"><i class="ti ti-download"></i></div>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <div class="pane on" id="pane-dashboard">
+        <div class="pg-title">Dashboard</div>
+        <div class="pg-sub">Live overview — updates in realtime as users submit tickets.</div>
+        <div class="stats" id="statCards"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px">
+          <div>
+            <div class="sec-label">Tickets needing attention</div>
+            <div class="tbl-wrap">
+              <table><thead><tr><th>Ticket</th><th>User</th><th>Priority</th><th>Status</th><th></th></tr></thead>
+              <tbody id="urgentBody"></tbody></table>
+            </div>
+          </div>
+          <div>
+            <div class="sec-label">Recent activity</div>
+            <div class="tbl-wrap">
+              <table><thead><tr><th>Ticket</th><th>Category</th><th>Status</th><th>Time</th></tr></thead>
+              <tbody id="recentBody"></tbody></table>
+            </div>
+          </div>
+        </div>
+        <div class="admin-grid">
+          <div class="admin-card">
+            <h3><i class="ti ti-chart-bar"></i>By category</h3>
+            <div id="catChart"></div>
+          </div>
+          <div class="admin-card">
+            <h3><i class="ti ti-users"></i>IT team</h3>
+            <div id="teamList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALL TICKETS -->
+      <div class="pane" id="pane-tickets">
+        <div class="pg-title">All Tickets</div>
+        <div class="pg-sub">Every ticket across all users and statuses.</div>
+        <div class="filter-row" id="ticketFilters">
+          <button class="f-btn on" onclick="filterTickets('all',this)">All</button>
+          <button class="f-btn" onclick="filterTickets('open',this)">Open</button>
+          <button class="f-btn" onclick="filterTickets('in_progress',this)">In Progress</button>
+          <button class="f-btn" onclick="filterTickets('resolved',this)">Resolved</button>
+          <button class="f-btn" onclick="filterTickets('closed',this)">Closed</button>
+          <div class="ml-auto" style="display:flex;gap:6px">
+            <select id="catFilter" onchange="applyFilters()" style="background:var(--c2);border:1px solid var(--bd2);border-radius:6px;padding:4px 8px;color:var(--text);font-size:11px;outline:none">
+              <option value="">All categories</option>
+              <option value="hardware">Hardware</option><option value="software">Software</option>
+              <option value="network">Network</option><option value="peripheral">Peripheral</option>
+              <option value="email">Email</option><option value="comms">Comms</option>
+              <option value="display">Display</option><option value="security">Security</option>
+            </select>
+            <select id="priFilter" onchange="applyFilters()" style="background:var(--c2);border:1px solid var(--bd2);border-radius:6px;padding:4px 8px;color:var(--text);font-size:11px;outline:none">
+              <option value="">All priorities</option>
+              <option>Critical</option><option>High</option><option>Medium</option><option>Low</option>
+            </select>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table><thead><tr><th>Ticket #</th><th>Title</th><th>User</th><th>Category</th><th>Priority</th><th>Status</th><th>Submitted</th><th></th></tr></thead>
+          <tbody id="allTicketsBody"></tbody></table>
+        </div>
+      </div>
+
+      <!-- TICKET DETAIL -->
+      <div class="pane" id="pane-ticketdetail">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+          <div class="btn btn-secondary" onclick="go('tickets')" style="cursor:pointer"><i class="ti ti-arrow-left"></i>Back</div>
+          <span class="topbar-title" id="detailTicketNo">TKT-0001</span>
+          <div style="margin-left:auto;display:flex;gap:7px" id="detailActions"></div>
+        </div>
+        <div class="detail-layout">
+          <div id="detailLeft"></div>
+          <div id="detailRight"></div>
+        </div>
+      </div>
+
+      <!-- OPEN TICKETS -->
+      <div class="pane" id="pane-open">
+        <div class="pg-title">Open Tickets</div>
+        <div class="pg-sub">Newly submitted — awaiting assignment or first response.</div>
+        <div class="tbl-wrap">
+          <table><thead><tr><th>Ticket #</th><th>Title</th><th>User</th><th>Category</th><th>Priority</th><th>Submitted</th><th></th></tr></thead>
+          <tbody id="openBody"></tbody></table>
+        </div>
+      </div>
+
+      <!-- IN PROGRESS -->
+      <div class="pane" id="pane-inprogress">
+        <div class="pg-title">In Progress</div>
+        <div class="pg-sub">Tickets currently being worked on.</div>
+        <div class="tbl-wrap">
+          <table><thead><tr><th>Ticket #</th><th>Title</th><th>User</th><th>Assigned to</th><th>Priority</th><th>Last updated</th><th></th></tr></thead>
+          <tbody id="progressBody"></tbody></table>
+        </div>
+      </div>
+
+      <!-- RESOLVED -->
+      <div class="pane" id="pane-resolved">
+        <div class="pg-title">Resolved Tickets</div>
+        <div class="pg-sub">Closed and resolved tickets.</div>
+        <div class="tbl-wrap">
+          <table><thead><tr><th>Ticket #</th><th>Title</th><th>User</th><th>Category</th><th>Resolution</th><th>Resolved</th></tr></thead>
+          <tbody id="resolvedBody"></tbody></table>
+        </div>
+      </div>
+
+      <!-- USERS -->
+      <div class="pane" id="pane-users">
+        <div class="pg-title">Users</div>
+        <div class="pg-sub">All registered users and their ticket history.</div>
+        <div class="tbl-wrap">
+          <table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Department</th><th>Tickets</th><th>Joined</th><th></th></tr></thead>
+          <tbody id="usersBody"></tbody></table>
+        </div>
+      </div>
+
+      <!-- ANALYTICS -->
+      <div class="pane" id="pane-admin">
+        <div class="pg-title">Analytics</div>
+        <div class="pg-sub">Support performance overview.</div>
+        <div class="stats" id="adminStatCards"></div>
+        <div class="admin-grid">
+          <div class="admin-card" style="grid-column:1/-1">
+            <h3><i class="ti ti-chart-bar"></i>Tickets by category</h3>
+            <div id="bigCatChart"></div>
+          </div>
+        </div>
+        <div class="admin-grid">
+          <div class="admin-card">
+            <h3><i class="ti ti-chart-pie"></i>Status breakdown</h3>
+            <div id="statusChart"></div>
+          </div>
+          <div class="admin-card">
+            <h3><i class="ti ti-flag"></i>Priority breakdown</h3>
+            <div id="priChart"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- REALTIME ALERT -->
+<div class="realtime-alert" id="rtAlert"><i class="ti ti-bell"></i><span id="rtAlertMsg">New ticket received</span></div>
+<div id="toast"><i class="ti ti-info-circle" id="toastIcon"></i><span id="toastMsg"></span></div>
+
+<script>
+// ══════════════════════════════════════════════════════
+//  CONFIG — replace with your Supabase project values
+// ══════════════════════════════════════════════════════
+const SUPABASE_URL = 'https://fiyhmjutafqceuuycxra.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZpeWhtanV0YWZxY2V1dXljeHJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAxNTg3MjQsImV4cCI6MjA5NTczNDcyNH0.j55m-ekxs9w7Z6JaebLQgNEqS_XjRFf_R0d__8tvewU';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// ══════════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════════
+let currentAdmin = null, adminProfile = null;
+let allTickets = [], allUsers = [], allProfiles = [], allSessions = [];
+let currentTicketFilter = 'all', currentCatFilter = '', currentPriFilter = '';
+let realtimeSub = null;
+let viewingTicketId = null;
+let presenceTimer = null;
+
+const BC = {
+  hardware:{bg:'rgba(37,99,235,.15)',c:'#60a5fa',l:'Hardware'},
+  software:{bg:'rgba(22,163,74,.15)',c:'#4ade80',l:'Software'},
+  network:{bg:'rgba(217,119,6,.15)',c:'#fbbf24',l:'Network'},
+  peripheral:{bg:'rgba(219,39,119,.15)',c:'#f472b6',l:'Peripheral'},
+  email:{bg:'rgba(124,58,237,.15)',c:'#a78bfa',l:'Email'},
+  comms:{bg:'rgba(13,148,136,.15)',c:'#2dd4bf',l:'Comms'},
+  display:{bg:'rgba(234,88,12,.15)',c:'#fb923c',l:'Display'},
+  security:{bg:'rgba(220,38,38,.15)',c:'#f87171',l:'Security'},
+};
+let CATS = Object.entries(BC).map(([id,m]) => ({id,l:m.l,c:m.c}));
+
+// ══════════════════════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════════════════════
+sb.auth.onAuthStateChange(async (event, session) => {
+  if (session?.user) {
+    currentAdmin = session.user;
+    const { data, error } = await sb.from('profiles').select('*').eq('id', currentAdmin.id).single();
+    if (error) {
+      await sb.auth.signOut();
+      document.getElementById('authErr').textContent = 'Could not load your admin profile. Run the latest SQL schema, then try again.';
+      return;
+    }
+    adminProfile = data;
+    if (data?.role !== 'admin') {
+      await sb.auth.signOut();
+      document.getElementById('authErr').textContent = 'Access denied — admin accounts only.';
+      return;
+    }
+    document.getElementById('adminName').textContent = data?.full_name?.split(' ')[0] || 'Admin';
+    await touchAdminPresence();
+    showApp();
+  } else {
+    currentAdmin = null;
+    showAuth();
+  }
+});
+
+async function doLogin() {
+  const email = document.getElementById('adminEmail').value.trim();
+  const pass = document.getElementById('adminPass').value;
+  document.getElementById('authErr').textContent = '';
+  if (!email || !pass) { document.getElementById('authErr').textContent = 'Enter email and password.'; return; }
+  const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+  if (error) document.getElementById('authErr').textContent = error.message;
+}
+
+async function doSignout() {
+  if (realtimeSub) sb.removeChannel(realtimeSub);
+  if (presenceTimer) clearInterval(presenceTimer);
+  if (currentAdmin) await sb.from('profiles').update({ availability_status:'offline', last_seen_at:new Date().toISOString() }).eq('id', currentAdmin.id);
+  await sb.auth.signOut();
+}
+
+function showAuth() {
+  document.getElementById('authWrap').style.display = 'flex';
+  document.getElementById('appWrap').style.display = 'none';
+}
+
+async function showApp() {
+  document.getElementById('authWrap').style.display = 'none';
+  document.getElementById('appWrap').style.display = 'flex';
+  await refreshAll();
+  setupRealtime();
+  if (presenceTimer) clearInterval(presenceTimer);
+  presenceTimer = setInterval(touchAdminPresence, 60000);
+}
+
+// ══════════════════════════════════════════════════════
+//  DATA LOADING
+// ══════════════════════════════════════════════════════
+async function refreshAll() {
+  await Promise.all([loadTickets(), loadUsers(), loadSessions(), loadSupportCategories()]);
+  renderDashboard();
+  renderCurrentPane();
+}
+
+async function loadTickets() {
+  const { data, error } = await sb.from('tickets').select('*').order('created_at', { ascending: false });
+  if (!error) allTickets = data || [];
+  updateCounts();
+}
+
+async function loadUsers() {
+  const { data } = await sb.from('profiles').select('*').order('created_at', { ascending: false });
+  allProfiles = data || [];
+}
+
+async function loadSessions() {
+  const { data, error } = await sb.from('sessions').select('*').order('created_at', { ascending: false });
+  if (!error) allSessions = data || [];
+}
+
+async function loadSupportCategories() {
+  const { data, error } = await sb.from('support_categories').select('*').eq('is_active', true).order('sort_order');
+  if (error || !data?.length) return;
+  CATS = data.map(c => ({id:c.id,l:c.label,c:c.color || '#60a5fa'}));
+  CATS.forEach(c => {
+    BC[c.id] = BC[c.id] || {bg:'rgba(37,99,235,.15)',c:c.c,l:c.l};
+    BC[c.id].l = c.l;
+    BC[c.id].c = c.c;
+  });
+  renderCategoryFilters();
+}
+
+function renderCategoryFilters() {
+  const filter = document.getElementById('catFilter');
+  if (!filter) return;
+  const selected = filter.value;
+  filter.innerHTML = '<option value="">All categories</option>' + CATS.map(c => `<option value="${c.id}">${c.l}</option>`).join('');
+  if (CATS.some(c => c.id === selected)) filter.value = selected;
+}
+
+async function touchAdminPresence() {
+  if (!currentAdmin) return;
+  await sb.from('profiles').update({ last_seen_at:new Date().toISOString(), availability_status:'online' }).eq('id', currentAdmin.id);
+}
+
+function updateCounts() {
+  const open = allTickets.filter(t => t.status === 'open').length;
+  const prog = allTickets.filter(t => t.status === 'in_progress').length;
+  document.getElementById('openBadge').textContent = open + prog;
+  document.getElementById('openCount').textContent = open;
+  document.getElementById('progressCount').textContent = prog;
+}
+
+// ══════════════════════════════════════════════════════
+//  REALTIME
+// ══════════════════════════════════════════════════════
+function setupRealtime() {
+  realtimeSub = sb.channel('admin-tickets')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'tickets' }, payload => {
+      allTickets.unshift(payload.new);
+      updateCounts();
+      renderCurrentPane();
+      renderDashboard();
+      showRtAlert(`New ticket: ${payload.new.ticket_no} — ${payload.new.title}`);
+    })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'tickets' }, payload => {
+      const idx = allTickets.findIndex(t => t.id === payload.new.id);
+      if (idx >= 0) allTickets[idx] = payload.new;
+      else allTickets.unshift(payload.new);
+      updateCounts();
+      renderCurrentPane();
+      renderDashboard();
+      if (viewingTicketId === payload.new.id) showTicketDetail(payload.new.id);
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, payload => {
+      const p = payload.new;
+      const idx = allProfiles.findIndex(x => x.id === p.id);
+      if (idx >= 0) allProfiles[idx] = p;
+      else allProfiles.unshift(p);
+      renderCurrentPane();
+      renderDashboard();
+    })
+    .subscribe();
+}
+
+let rtAlertTimer;
+function showRtAlert(msg) {
+  const el = document.getElementById('rtAlert');
+  document.getElementById('rtAlertMsg').textContent = msg;
+  el.classList.add('show');
+  clearTimeout(rtAlertTimer);
+  rtAlertTimer = setTimeout(() => el.classList.remove('show'), 4000);
+}
+
+// ══════════════════════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════════════════════
+const PANE_TITLES = {dashboard:'Dashboard',tickets:'All Tickets',ticketdetail:'Ticket Detail',open:'Open Tickets',inprogress:'In Progress',resolved:'Resolved',users:'Users',admin:'Analytics'};
+
+function go(name) {
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('on'));
+  document.getElementById('pane-' + name).classList.add('on');
+  const nb = document.getElementById('nb-' + name);
+  if (nb) nb.classList.add('on');
+  document.getElementById('pgTitle').textContent = PANE_TITLES[name] || name;
+  renderCurrentPane();
+}
+
+function renderCurrentPane() {
+  const active = document.querySelector('.pane.on');
+  if (!active) return;
+  const id = active.id.replace('pane-', '');
+  if (id === 'dashboard') renderDashboard();
+  else if (id === 'tickets') renderTicketsTable(filteredTickets());
+  else if (id === 'open') renderSimpleTable('openBody', allTickets.filter(t=>t.status==='open'), ['ticket_no','title','user_name','category','priority','created_at'], true);
+  else if (id === 'inprogress') renderSimpleTable('progressBody', allTickets.filter(t=>t.status==='in_progress'), ['ticket_no','title','user_name','assigned_to','priority','updated_at'], true);
+  else if (id === 'resolved') renderResolvedTable();
+  else if (id === 'users') renderUsersTable();
+  else if (id === 'admin') renderAnalytics();
+}
+
+// ══════════════════════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════════════════════
+function renderDashboard() {
+  const total = allTickets.length;
+  const open = allTickets.filter(t=>t.status==='open').length;
+  const prog = allTickets.filter(t=>t.status==='in_progress').length;
+  const resolved = allTickets.filter(t=>t.status==='resolved'||t.status==='closed').length;
+  const critical = allTickets.filter(t=>t.priority==='Critical'&&t.status==='open').length;
+
+  document.getElementById('statCards').innerHTML = `
+    <div class="stat"><div class="stat-v">${total}</div><div class="stat-l"><i class="ti ti-ticket" style="color:var(--al)"></i>Total</div></div>
+    <div class="stat"><div class="stat-v" style="color:var(--aml)">${open}</div><div class="stat-l"><i class="ti ti-clock" style="color:var(--aml)"></i>Open</div></div>
+    <div class="stat"><div class="stat-v" style="color:var(--al)">${prog}</div><div class="stat-l"><i class="ti ti-progress" style="color:var(--al)"></i>In Progress</div></div>
+    <div class="stat"><div class="stat-v" style="color:var(--gl)">${resolved}</div><div class="stat-l"><i class="ti ti-circle-check" style="color:var(--gl)"></i>Resolved</div></div>
+    <div class="stat"><div class="stat-v" style="color:var(--rl)">${critical}</div><div class="stat-l"><i class="ti ti-alert-triangle" style="color:var(--rl)"></i>Critical open</div></div>`;
+
+  // Urgent table
+  const urgent = allTickets.filter(t=>['open','in_progress'].includes(t.status)).sort((a,b)=>{
+    const p = {Critical:0,High:1,Medium:2,Low:3};
+    return (p[a.priority]||2)-(p[b.priority]||2);
+  }).slice(0,6);
+  const ub = document.getElementById('urgentBody');
+  ub.innerHTML = urgent.length ? urgent.map(t=>`
+    <tr style="cursor:pointer" onclick="showTicketDetail('${t.id}')">
+      <td style="color:var(--al);font-weight:600">${t.ticket_no||'—'}</td>
+      <td style="max-width:160px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${t.title}</td>
+      <td>${t.user_name}</td>
+      <td>${priPill(t.priority)}</td>
+      <td>${statusPill(t.status)}</td>
+    </tr>`).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--t3);padding:16px">No urgent tickets</td></tr>';
+
+  // Recent
+  const rb = document.getElementById('recentBody');
+  rb.innerHTML = allTickets.slice(0,8).map(t=>{
+    const bc=BC[t.category]||BC.hardware;
+    return `<tr style="cursor:pointer" onclick="showTicketDetail('${t.id}')">
+      <td style="color:var(--al);font-weight:600">${t.ticket_no||'—'}</td>
+      <td><span class="badge" style="background:${bc.bg};color:${bc.c}">${bc.l}</span></td>
+      <td>${statusPill(t.status)}</td>
+      <td style="color:var(--t3)">${fmtTime(t.created_at)}</td>
+    </tr>`;
+  }).join('');
+
+  // Category chart
+  const cats = CATS.map(c => c.id);
+  const catCounts = {}; cats.forEach(c=>catCounts[c]=allTickets.filter(t=>t.category===c).length);
+  const maxV = Math.max(...Object.values(catCounts),1);
+  const colors=CATS.map(c => c.c || '#60a5fa');
+  const catLabels=Object.fromEntries(CATS.map(c => [c.id, c.l]));
+  document.getElementById('catChart').innerHTML = cats.map((c,i)=>`
+    <div class="bar-row">
+      <span class="bar-lbl">${catLabels[c]}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(catCounts[c]/maxV*100)}%;background:${colors[i]}"></div></div>
+      <span class="bar-val">${catCounts[c]}</span>
+    </div>`).join('');
+
+  renderTeamList();
+}
+
+function renderTeamList() {
+  const admins = allProfiles.filter(p => p.role === 'admin');
+  const el = document.getElementById('teamList');
+  if (!admins.length) {
+    el.innerHTML = '<p style="font-size:12px;color:var(--t3)">No IT admins found yet.</p>';
+    return;
+  }
+  el.innerHTML = admins.map((p,i)=>{
+    const active = allTickets.filter(t => t.assigned_to === p.id && ['open','in_progress'].includes(t.status)).length;
+    const meta = presenceMeta(p);
+    const colors = [['rgba(37,99,235,.15)','#60a5fa'],['rgba(22,163,74,.15)','#4ade80'],['rgba(217,119,6,.15)','#fbbf24'],['rgba(124,58,237,.15)','#a78bfa']];
+    const [bg,tc] = colors[i % colors.length];
+    return `
+      <div class="team-item">
+        <div class="team-ava" style="background:${bg};color:${tc}">${initials(p.full_name || 'IT')}</div>
+        <div class="team-name">${p.full_name || 'IT Admin'} <span style="font-size:9px;color:var(--t3)">${active} active</span></div>
+        <span class="t-status ${meta.cls}">${meta.label}</span>
+      </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════
+//  TICKETS TABLE
+// ══════════════════════════════════════════════════════
+function filteredTickets() {
+  return allTickets.filter(t => {
+    if (currentTicketFilter !== 'all' && t.status !== currentTicketFilter) return false;
+    if (currentCatFilter && t.category !== currentCatFilter) return false;
+    if (currentPriFilter && t.priority !== currentPriFilter) return false;
+    return true;
+  });
+}
+
+function filterTickets(f, btn) {
+  currentTicketFilter = f;
+  document.querySelectorAll('#ticketFilters .f-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  renderTicketsTable(filteredTickets());
+}
+
+function applyFilters() {
+  currentCatFilter = document.getElementById('catFilter').value;
+  currentPriFilter = document.getElementById('priFilter').value;
+  renderTicketsTable(filteredTickets());
+}
+
+function renderTicketsTable(data) {
+  const body = document.getElementById('allTicketsBody');
+  if (!data.length) { body.innerHTML='<tr><td colspan="8" style="text-align:center;color:var(--t3);padding:20px">No tickets found.</td></tr>'; return; }
+  body.innerHTML = data.map(t => {
+    const bc = BC[t.category]||BC.hardware;
+    return `<tr style="cursor:pointer" onclick="showTicketDetail('${t.id}')">
+      <td style="color:var(--al);font-weight:600">${t.ticket_no||'—'}</td>
+      <td style="max-width:200px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${t.title}</td>
+      <td>${t.user_name}</td>
+      <td><span class="badge" style="background:${bc.bg};color:${bc.c}">${bc.l}</span></td>
+      <td>${priPill(t.priority)}</td>
+      <td>${statusPill(t.status)}</td>
+      <td style="color:var(--t3)">${fmtTime(t.created_at)}</td>
+      <td><button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();showTicketDetail('${t.id}')"><i class="ti ti-eye"></i></button></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderSimpleTable(bodyId, data, cols, showOpen) {
+  const body = document.getElementById(bodyId);
+  if (!data.length) { body.innerHTML=`<tr><td colspan="${cols.length+1}" style="text-align:center;color:var(--t3);padding:20px">No tickets.</td></tr>`; return; }
+  body.innerHTML = data.map(t=>{
+    const bc=BC[t.category]||BC.hardware;
+    const priC={Critical:'#f87171',High:'#fb923c',Medium:'#fbbf24',Low:'#94a3b8'}[t.priority]||'#94a3b8';
+    return `<tr style="cursor:pointer" onclick="showTicketDetail('${t.id}')">
+      <td style="color:var(--al);font-weight:600">${t.ticket_no||'—'}</td>
+      <td style="max-width:180px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${t.title}</td>
+      <td>${t.user_name}</td>
+      <td>${cols.includes('category')?`<span class="badge" style="background:${bc.bg};color:${bc.c}">${bc.l}</span>`:(adminNameById(t.assigned_to)||'<span style="color:var(--t3)">Unassigned</span>')}</td>
+      <td style="color:${priC};font-weight:600;font-size:11px">${t.priority}</td>
+      <td style="color:var(--t3)">${fmtTime(cols.includes('updated_at')?t.updated_at:t.created_at)}</td>
+      <td><button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();showTicketDetail('${t.id}')"><i class="ti ti-eye"></i></button></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderResolvedTable() {
+  const data = allTickets.filter(t=>['resolved','closed'].includes(t.status));
+  const body = document.getElementById('resolvedBody');
+  if (!data.length) { body.innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--t3);padding:20px">No resolved tickets.</td></tr>'; return; }
+  body.innerHTML = data.map(t=>{
+    const bc=BC[t.category]||BC.hardware;
+    return `<tr style="cursor:pointer" onclick="showTicketDetail('${t.id}')">
+      <td style="color:var(--al);font-weight:600">${t.ticket_no||'—'}</td>
+      <td>${t.title}</td>
+      <td>${t.user_name}</td>
+      <td><span class="badge" style="background:${bc.bg};color:${bc.c}">${bc.l}</span></td>
+      <td style="color:var(--t3);max-width:200px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${t.resolution||'—'}</td>
+      <td style="color:var(--t3)">${fmtTime(t.updated_at)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════
+//  TICKET DETAIL
+// ══════════════════════════════════════════════════════
+async function showTicketDetail(id) {
+  viewingTicketId = id;
+  const t = allTickets.find(x=>x.id===id);
+  if (!t) return;
+  go('ticketdetail');
+  document.getElementById('detailTicketNo').textContent = t.ticket_no || 'Ticket';
+
+  const bc = BC[t.category]||BC.hardware;
+  const admins = allProfiles.filter(p => p.role === 'admin');
+
+  // Action buttons
+  document.getElementById('detailActions').innerHTML = `
+    <button class="btn btn-success btn-sm" onclick="quickStatus('${id}','resolved')"><i class="ti ti-circle-check"></i>Mark Resolved</button>
+    <button class="btn btn-danger btn-sm" onclick="quickStatus('${id}','closed')"><i class="ti ti-x"></i>Close</button>`;
+
+  // Left column — ticket info
+  document.getElementById('detailLeft').innerHTML = `
+    <div class="detail-card">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px">
+        <div>
+          <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:6px">${t.title}</div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap">
+            <span class="badge" style="background:${bc.bg};color:${bc.c}">${bc.l}</span>
+            ${priPill(t.priority)}
+            ${statusPill(t.status)}
+          </div>
+        </div>
+      </div>
+      <div class="detail-row"><div class="detail-lbl">Submitted by</div><div class="detail-val">${t.user_name} · ${t.user_email}</div></div>
+      <div class="detail-row"><div class="detail-lbl">Date</div><div class="detail-val">${fmtTime(t.created_at)}</div></div>
+      <div class="detail-row"><div class="detail-lbl">Description</div><div class="detail-val">${t.description}</div></div>
+      ${t.steps_tried?`<div class="detail-row"><div class="detail-lbl">Steps user already tried</div><div class="detail-val" style="white-space:pre-line">${t.steps_tried}</div></div>`:''}
+      ${t.photo_urls?.length?`<div class="detail-row"><div class="detail-lbl">Photos attached</div><div class="photo-strip">${t.photo_urls.map(u=>`<img src="${u}" onclick="window.open('${u}')" alt="photo"/>`).join('')}</div></div>`:''}
+      ${t.resolution?`<div class="detail-row"><div class="detail-lbl" style="color:var(--gl)">Resolution</div><div class="detail-val">${t.resolution}</div></div>`:''}
+    </div>
+
+    <div class="detail-card">
+      <h3><i class="ti ti-message-circle"></i>Comments & updates</h3>
+      <div id="commentsList"></div>
+      <div class="comment-input-area">
+        <textarea id="commentTxt" placeholder="Add a comment or update for the user…"></textarea>
+        <div style="display:flex;flex-direction:column;gap:5px">
+          <button class="btn btn-primary btn-sm" onclick="postComment('${id}',false)"><i class="ti ti-send"></i>Post</button>
+          <button class="btn btn-secondary btn-sm" onclick="postComment('${id}',true)" title="Internal note — user won't see this"><i class="ti ti-lock"></i>Internal</button>
+        </div>
+      </div>
+    </div>`;
+
+  // Right column — admin controls
+  document.getElementById('detailRight').innerHTML = `
+    <div class="detail-card">
+      <h3><i class="ti ti-settings"></i>Manage ticket</h3>
+      <div class="detail-row">
+        <div class="detail-lbl">Status</div>
+        <select class="status-select" onchange="updateField('${id}','status',this.value)">
+          <option value="open" ${t.status==='open'?'selected':''}>Open</option>
+          <option value="in_progress" ${t.status==='in_progress'?'selected':''}>In Progress</option>
+          <option value="resolved" ${t.status==='resolved'?'selected':''}>Resolved</option>
+          <option value="closed" ${t.status==='closed'?'selected':''}>Closed</option>
+        </select>
+      </div>
+      <div class="detail-row">
+        <div class="detail-lbl">Priority</div>
+        <select class="priority-select" onchange="updateField('${id}','priority',this.value)">
+          <option ${t.priority==='Low'?'selected':''}>Low</option>
+          <option ${t.priority==='Medium'?'selected':''}>Medium</option>
+          <option ${t.priority==='High'?'selected':''}>High</option>
+          <option ${t.priority==='Critical'?'selected':''}>Critical</option>
+        </select>
+      </div>
+      <div class="detail-row">
+        <div class="detail-lbl">Assign to</div>
+        <select class="assign-select" onchange="updateField('${id}','assigned_to',this.value||null)">
+          <option value="">Unassigned</option>
+          ${admins.map(p=>`<option value="${p.id}" ${t.assigned_to===p.id?'selected':''}>${p.full_name || p.id}</option>`).join('')}
+        </select>
+      </div>
+      <div class="detail-row">
+        <div class="detail-lbl">Resolution note</div>
+        <textarea class="f-in" id="resolutionTxt" placeholder="Describe what fixed it…" style="min-height:65px">${t.resolution||''}</textarea>
+        <button class="btn btn-success btn-sm" style="margin-top:6px;width:100%;justify-content:center" onclick="saveResolution('${id}')"><i class="ti ti-device-floppy"></i>Save resolution</button>
+      </div>
+    </div>
+    <div class="detail-card">
+      <h3><i class="ti ti-info-circle"></i>Ticket info</h3>
+      <div class="detail-row"><div class="detail-lbl">Ticket #</div><div class="detail-val">${t.ticket_no||'—'}</div></div>
+      <div class="detail-row"><div class="detail-lbl">Category</div><div class="detail-val">${(BC[t.category]||BC.hardware).l}</div></div>
+      <div class="detail-row"><div class="detail-lbl">Assigned to</div><div class="detail-val">${adminNameById(t.assigned_to)||'Unassigned'}</div></div>
+      <div class="detail-row"><div class="detail-lbl">Submitted</div><div class="detail-val">${fmtTime(t.created_at)}</div></div>
+      <div class="detail-row"><div class="detail-lbl">Last updated</div><div class="detail-val">${fmtTime(t.updated_at)}</div></div>
+    </div>`;
+
+  loadComments(id);
+}
+
+async function loadComments(ticketId) {
+  const { data } = await sb.from('comments').select('*').eq('ticket_id', ticketId).order('created_at');
+  const el = document.getElementById('commentsList');
+  if (!el) return;
+  if (!data?.length) { el.innerHTML = '<p style="font-size:12px;color:var(--t3)">No comments yet.</p>'; return; }
+  el.innerHTML = data.map(c=>`
+    <div class="comment-item">
+      <div class="comment-author">
+        ${c.author_name}
+        ${c.is_internal?'<span class="comment-internal">Internal note</span>':''}
+      </div>
+      <div class="comment-body">${c.body}</div>
+      <div class="comment-time">${fmtTime(c.created_at)}</div>
+    </div>`).join('');
+}
+
+async function postComment(ticketId, isInternal) {
+  const body = document.getElementById('commentTxt').value.trim();
+  if (!body) return;
+  const { error } = await sb.from('comments').insert({
+    ticket_id: ticketId,
+    author_id: currentAdmin.id,
+    author_name: adminProfile?.full_name || 'IT Admin',
+    body,
+    is_internal: isInternal,
+  });
+  if (error) { toast('Error posting comment: ' + error.message, 'ti-alert-circle'); return; }
+  document.getElementById('commentTxt').value = '';
+  await loadComments(ticketId);
+  // Auto-set to in_progress if still open
+  const t = allTickets.find(x=>x.id===ticketId);
+  if (t?.status === 'open') await updateField(ticketId, 'status', 'in_progress');
+  toast(isInternal?'Internal note added':'Comment sent to user','ti-message-circle');
+}
+
+async function updateField(ticketId, field, value) {
+  const { error } = await sb.from('tickets').update({ [field]: value }).eq('id', ticketId);
+  if (error) toast('Update failed: ' + error.message, 'ti-alert-circle');
+  else {
+    const t = allTickets.find(x=>x.id===ticketId);
+    if (t) { t[field] = value; t.updated_at = new Date().toISOString(); }
+    renderCurrentPane();
+    toast(`${field} updated`, 'ti-check');
+  }
+}
+
+async function saveResolution(ticketId) {
+  const res = document.getElementById('resolutionTxt').value.trim();
+  await updateField(ticketId, 'resolution', res);
+  await updateField(ticketId, 'status', 'resolved');
+}
+
+async function quickStatus(id, status) {
+  await updateField(id, 'status', status);
+  if (status === 'resolved') toast('Ticket marked resolved ✅', 'ti-circle-check');
+  else toast('Ticket closed', 'ti-x');
+}
+
+// ══════════════════════════════════════════════════════
+//  USERS
+// ══════════════════════════════════════════════════════
+function renderUsersTable() {
+  const body = document.getElementById('usersBody');
+  if (!allProfiles.length) { body.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--t3);padding:20px">No users yet.</td></tr>'; return; }
+  body.innerHTML = allProfiles.map(p=>{
+    const ticketCount = allTickets.filter(t=>t.user_id===p.id).length;
+    return `<tr>
+      <td>${p.full_name||'—'}</td>
+      <td style="color:var(--t3)">${p.email || p.id}</td>
+      <td><span class="badge" style="background:${p.role==='admin'?'rgba(124,58,237,.15)':'rgba(37,99,235,.15)'};color:${p.role==='admin'?'#a78bfa':'#60a5fa'}">${p.role}</span></td>
+      <td style="color:var(--t3)">${p.department||'—'}</td>
+      <td>${ticketCount}</td>
+      <td style="color:var(--t3)">${fmtTime(p.created_at)}</td>
+      <td>
+        ${p.role!=='admin'?`<button class="btn btn-secondary btn-sm" onclick="makeAdmin('${p.id}')"><i class="ti ti-shield"></i>Make admin</button>`:'<span style="font-size:11px;color:var(--t3)">Admin</span>'}
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+async function makeAdmin(userId) {
+  if (!confirm('Make this user an admin?')) return;
+  const { error } = await sb.from('profiles').update({ role: 'admin' }).eq('id', userId);
+  if (!error) { await loadUsers(); renderUsersTable(); toast('User promoted to admin', 'ti-shield'); }
+}
+
+// ══════════════════════════════════════════════════════
+//  ANALYTICS
+// ══════════════════════════════════════════════════════
+function renderAnalytics() {
+  const total=allTickets.length, open=allTickets.filter(t=>t.status==='open').length;
+  const resolved=allTickets.filter(t=>['resolved','closed'].includes(t.status)).length;
+  const critical=allTickets.filter(t=>t.priority==='Critical').length;
+  const rate=total?Math.round(resolved/total*100):0;
+  const escalated=allSessions.filter(s=>s.status==='escalated').length;
+  const selfSolved=allSessions.filter(s=>s.status==='solved').length;
+
+  document.getElementById('adminStatCards').innerHTML=`
+    <div class="stat"><div class="stat-v">${total}</div><div class="stat-l"><i class="ti ti-ticket" style="color:var(--al)"></i>Total tickets</div></div>
+    <div class="stat"><div class="stat-v" style="color:var(--gl)">${rate}%</div><div class="stat-l"><i class="ti ti-chart-line" style="color:var(--gl)"></i>Resolution rate</div></div>
+    <div class="stat"><div class="stat-v" style="color:var(--aml)">${open}</div><div class="stat-l"><i class="ti ti-clock" style="color:var(--aml)"></i>Open tickets</div></div>
+    <div class="stat"><div class="stat-v" style="color:var(--rl)">${critical}</div><div class="stat-l"><i class="ti ti-alert-triangle" style="color:var(--rl)"></i>Critical</div></div>
+    <div class="stat"><div class="stat-v">${selfSolved}/${escalated}</div><div class="stat-l"><i class="ti ti-tool" style="color:var(--al)"></i>Self fix / escalated</div></div>`;
+
+  const cats=CATS.map(c => c.id);
+  const catCounts={}; cats.forEach(c=>catCounts[c]=allTickets.filter(t=>t.category===c).length);
+  const maxV=Math.max(...Object.values(catCounts),1);
+  const colors=CATS.map(c => c.c || '#60a5fa');
+  const catLabels=Object.fromEntries(CATS.map(c => [c.id, c.l]));
+  document.getElementById('bigCatChart').innerHTML=cats.map((c,i)=>`
+    <div class="bar-row" style="margin-bottom:10px">
+      <span class="bar-lbl" style="min-width:90px">${catLabels[c]}</span>
+      <div class="bar-track" style="height:8px"><div class="bar-fill" style="width:${Math.round(catCounts[c]/maxV*100)}%;background:${colors[i]}"></div></div>
+      <span class="bar-val" style="min-width:24px">${catCounts[c]}</span>
+    </div>`).join('');
+
+  const statuses=[['open','Open','#fbbf24'],['in_progress','In Progress','#60a5fa'],['resolved','Resolved','#4ade80'],['closed','Closed','#94a3b8']];
+  const sMax=Math.max(...statuses.map(([s])=>allTickets.filter(t=>t.status===s).length),1);
+  document.getElementById('statusChart').innerHTML=statuses.map(([s,l,c])=>`
+    <div class="bar-row"><span class="bar-lbl">${l}</span>
+    <div class="bar-track"><div class="bar-fill" style="width:${Math.round(allTickets.filter(t=>t.status===s).length/sMax*100)}%;background:${c}"></div></div>
+    <span class="bar-val">${allTickets.filter(t=>t.status===s).length}</span></div>`).join('');
+
+  const pris=[['Critical','#f87171'],['High','#fb923c'],['Medium','#fbbf24'],['Low','#94a3b8']];
+  const pMax=Math.max(...pris.map(([p])=>allTickets.filter(t=>t.priority===p).length),1);
+  document.getElementById('priChart').innerHTML=pris.map(([p,c])=>`
+    <div class="bar-row"><span class="bar-lbl">${p}</span>
+    <div class="bar-track"><div class="bar-fill" style="width:${Math.round(allTickets.filter(t=>t.priority===p).length/pMax*100)}%;background:${c}"></div></div>
+    <span class="bar-val">${allTickets.filter(t=>t.priority===p).length}</span></div>`).join('');
+}
+
+// ══════════════════════════════════════════════════════
+//  SEARCH & EXPORT
+// ══════════════════════════════════════════════════════
+function searchTickets(q) {
+  if (!q.trim()) { renderTicketsTable(filteredTickets()); return; }
+  const r = allTickets.filter(t=>
+    (t.title+t.user_name+t.ticket_no+t.description).toLowerCase().includes(q.toLowerCase())
+  );
+  go('tickets');
+  renderTicketsTable(r);
+}
+
+function exportCSV() {
+  if (!allTickets.length) { toast('No tickets to export','ti-info-circle'); return; }
+  const rows=[['Ticket #','Title','User','Email','Category','Priority','Status','Submitted','Updated'],
+    ...allTickets.map(t=>[t.ticket_no,t.title,t.user_name,t.user_email,t.category,t.priority,t.status,new Date(t.created_at).toLocaleString(),new Date(t.updated_at).toLocaleString()])];
+  const csv=rows.map(r=>r.map(v=>`"${(v||'').toString().replace(/"/g,"'")}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='tickets_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+  toast('Exported '+allTickets.length+' tickets','ti-download');
+}
+
+// ══════════════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════════════
+function adminNameById(id) {
+  if (!id) return '';
+  const p = allProfiles.find(x => x.id === id);
+  return p?.full_name || p?.email || '';
+}
+function initials(name) {
+  return (name || 'IT').split(/\s+/).filter(Boolean).slice(0,2).map(s=>s[0]).join('').toUpperCase();
+}
+function presenceMeta(p) {
+  const status = p.availability_status || 'offline';
+  const seen = p.last_seen_at ? Date.now() - new Date(p.last_seen_at).getTime() : Infinity;
+  if (status === 'busy') return {cls:'t-busy',label:'Busy'};
+  if (seen < 5 * 60 * 1000) return {cls:'t-online',label:'Online'};
+  if (seen < 60 * 60 * 1000) return {cls:'t-busy',label:'Recently active'};
+  return {cls:'t-off',label:'Offline'};
+}
+function statusPill(s) {
+  const m={open:'pill-open',in_progress:'pill-progress',resolved:'pill-resolved',closed:'pill-closed'};
+  const d={open:'dot-o',in_progress:'dot-p',resolved:'dot-r',closed:'dot-c'};
+  const l={open:'Open',in_progress:'In Progress',resolved:'Resolved',closed:'Closed'};
+  return `<span class="pill ${m[s]||'pill-open'}"><span class="dot ${d[s]||'dot-o'}"></span>${l[s]||s}</span>`;
+}
+function priPill(p) {
+  const c={Critical:'#f87171',High:'#fb923c',Medium:'#fbbf24',Low:'#94a3b8'}[p]||'#94a3b8';
+  const bg={Critical:'rgba(239,68,68,.12)',High:'rgba(234,88,12,.12)',Medium:'rgba(245,158,11,.12)',Low:'rgba(100,116,139,.12)'}[p]||'rgba(100,116,139,.12)';
+  return `<span class="badge" style="background:${bg};color:${c}">${p}</span>`;
+}
+function fmtTime(ts) {
+  if (!ts) return '—';
+  const d=new Date(ts);
+  return d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' · '+d.toLocaleDateString([],{month:'short',day:'numeric'});
+}
+let toastT;
+function toast(msg,icon='ti-info-circle'){
+  document.getElementById('toastIcon').className='ti '+icon;
+  document.getElementById('toastMsg').textContent=msg;
+  const t=document.getElementById('toast');
+  t.classList.add('show'); clearTimeout(toastT);
+  toastT=setTimeout(()=>t.classList.remove('show'),3000);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="theme-color" content="#0d1b2a"/>
+<title>IT Support</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+:root{
+  --bg:#0d1b2a;--bg2:#112236;--bg3:#163050;
+  --al:#3b82f6;--ag:rgba(59,130,246,.15);--ac:#2563eb;
+  --gl:#22c55e;--aml:#f59e0b;--rl:#ef4444;
+  --text:#e2e8f0;--t2:#94a3b8;--t3:#64748b;
+  --bd:rgba(255,255,255,.06);--bd2:rgba(255,255,255,.12);
+  --c:rgba(255,255,255,.03);--c2:rgba(255,255,255,.06);--c3:rgba(255,255,255,.09);
+  --r:12px;--safe:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;font-family:'Segoe UI',system-ui,sans-serif}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-size:14px}
+::-webkit-scrollbar{display:none}
+.app{display:flex;flex-direction:column;height:100%;max-width:480px;margin:0 auto}
+
+/* AUTH SCREEN */
+.auth-screen{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px}
+.auth-logo{width:64px;height:64px;background:linear-gradient(135deg,var(--al),var(--ac));border-radius:18px;display:flex;align-items:center;justify-content:center;margin-bottom:20px}
+.auth-logo i{font-size:32px;color:#fff}
+.auth-title{font-size:22px;font-weight:700;color:var(--text);margin-bottom:6px;text-align:center}
+.auth-sub{font-size:13px;color:var(--t3);margin-bottom:32px;text-align:center}
+.auth-card{width:100%;background:var(--c);border:1px solid var(--bd);border-radius:var(--r);padding:20px}
+.auth-tabs{display:flex;gap:4px;background:var(--c2);border-radius:8px;padding:3px;margin-bottom:18px}
+.auth-tab{flex:1;padding:7px;text-align:center;border-radius:6px;font-size:12px;cursor:pointer;color:var(--t3);transition:all .15s}
+.auth-tab.on{background:var(--bg);color:var(--text);font-weight:600}
+.f-lbl{display:block;font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px;margin-top:10px}
+.f-in{width:100%;background:var(--c2);border:1px solid var(--bd2);border-radius:8px;padding:10px 12px;color:var(--text);font-size:14px;outline:none;font-family:inherit}
+.f-in:focus{border-color:var(--al)}
+.auth-error{font-size:12px;color:var(--rl);margin-top:8px;text-align:center}
+.btn-full{width:100%;padding:13px;border-radius:9px;font-size:14px;font-weight:600;cursor:pointer;border:none;margin-top:14px;transition:all .13s;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-primary{background:var(--al);color:#fff}
+.btn-primary:active{transform:scale(.98)}
+.btn-secondary{background:transparent;color:var(--t2);border:1px solid var(--bd2)}
+
+/* TOPBAR */
+.topbar{background:var(--bg2);border-bottom:1px solid var(--bd);flex-shrink:0;padding:0 14px;padding-top:env(safe-area-inset-top,0)}
+.tb-row1{height:48px;display:flex;align-items:center;gap:10px}
+.tb-logo{width:30px;height:30px;background:linear-gradient(135deg,var(--al),var(--ac));border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tb-logo i{font-size:15px;color:#fff}
+.tb-title{font-size:14px;font-weight:700;color:var(--text);flex:1}
+.tb-icon{width:30px;height:30px;border-radius:7px;background:var(--c2);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
+.tb-icon i{font-size:14px;color:var(--t2)}
+.user-avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--al),var(--ac));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;cursor:pointer;flex-shrink:0}
+.search-bar{display:flex;align-items:center;gap:8px;background:var(--c2);border:1px solid var(--bd2);border-radius:9px;padding:7px 11px;margin-bottom:10px}
+.search-bar i{font-size:13px;color:var(--t3);flex-shrink:0}
+.search-bar input{background:transparent;border:none;outline:none;color:var(--text);font-size:13px;flex:1}
+.search-bar input::placeholder{color:var(--t3)}
+
+/* SCROLL & PANES */
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.pane{display:none;padding:14px;padding-bottom:calc(72px + var(--safe))}
+.pane.on{display:block}
+.sec-lbl{font-size:10px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--t3);margin-bottom:9px}
+
+/* STATS */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:18px}
+.stat{background:var(--c);border:1px solid var(--bd);border-radius:var(--r);padding:12px}
+.stat-v{font-size:26px;font-weight:800;color:var(--text);line-height:1}
+.stat-l{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.4px;margin-top:4px}
+
+/* CATEGORY GRID */
+.cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:18px}
+.cat-card{background:var(--c);border:1px solid var(--bd);border-radius:var(--r);padding:13px;text-align:center;cursor:pointer;transition:transform .12s}
+.cat-card:active{transform:scale(.97)}
+.cat-card i{font-size:22px;display:block;margin-bottom:6px}
+.cat-cn{font-size:12px;font-weight:600;color:var(--text)}
+.cat-cd{font-size:10px;color:var(--t3);margin-top:2px}
+
+/* ISSUE LIST */
+.issue-list{display:flex;flex-direction:column;gap:7px}
+.issue-item{background:var(--c);border:1px solid var(--bd);border-radius:var(--r);padding:11px 13px;cursor:pointer;display:flex;align-items:center;gap:10px}
+.issue-item:active{transform:scale(.98)}
+.ii-ico{font-size:19px;min-width:21px;flex-shrink:0}
+.ii-info{flex:1;min-width:0}
+.ii-title{font-size:13px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ii-desc{font-size:11px;color:var(--t3);margin-top:1px}
+.badge{font-size:10px;padding:2px 6px;border-radius:6px;font-weight:600;white-space:nowrap;flex-shrink:0}
+
+/* STEPS */
+.back-bar{display:flex;align-items:center;gap:7px;margin-bottom:12px;cursor:pointer;color:var(--t3);font-size:13px}
+.back-bar i{font-size:15px}
+.step-head{background:var(--c);border:1px solid var(--bd);border-radius:var(--r);padding:13px;margin-bottom:11px}
+.step-name{font-size:14px;font-weight:600;color:var(--text);margin-bottom:8px}
+.prog-track{height:4px;background:var(--c3);border-radius:2px;overflow:hidden;margin-bottom:4px}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--al),#60a5fa);border-radius:2px;transition:width .3s}
+.prog-lbl{font-size:10px;color:var(--t3)}
+.step-card{background:var(--c);border:1px solid var(--bd);border-radius:var(--r);padding:15px;margin-bottom:11px}
+.step-n{font-size:10px;font-weight:700;color:var(--al);text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px}
+.step-txt{font-size:13px;color:var(--text);line-height:1.7;margin-bottom:9px}
+.step-tip{background:rgba(37,99,235,.09);border-left:2px solid var(--al);padding:7px 10px;border-radius:0 5px 5px 0;font-size:11px;color:var(--t2);margin-bottom:12px}
+.step-btns{display:flex;flex-direction:column;gap:7px}
+.btn{padding:12px;border-radius:9px;font-size:13px;font-weight:500;cursor:pointer;border:none;display:flex;align-items:center;justify-content:center;gap:7px;width:100%;transition:transform .1s}
+.btn:active{transform:scale(.98)}
+.btn-p{background:var(--al);color:#fff}
+.btn-p.green{background:var(--gl)}
+.btn-s{background:transparent;color:var(--t2);border:1px solid var(--bd2)}
+.btn-d{background:transparent;color:#f87171;border:1px solid rgba(239,68,68,.25)}
+.resolved{background:rgba(22,163,74,.08);border:1px solid rgba(22,163,74,.25);border-radius:var(--r);padding:22px;text-align:center}
+.resolved i.big{font-size:42px;color:var(--gl);display:block;margin-bottom:9px}
+.resolved h3{font-size:15px;color:var(--gl);margin-bottom:5px}
+.resolved p{font-size:12px;color:var(--t3)}
+
+/* TICKET FORM */
+.ticket-form-card{background:var(--c);border:1px solid var(--bd);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.ticket-form-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.ticket-form-title i{color:var(--al)}
+textarea.f-in{resize:vertical;min-height:70px}
+select.f-in option{background:var(--bg2);color:var(--text)}
+
+/* PHOTO UPLOAD */
+.photo-drop{border:1.5px dashed var(--bd2);border-radius:var(--r);padding:20px;text-align:center;cursor:pointer;margin-bottom:10px}
+.photo-drop:active{border-color:var(--al);background:var(--ag)}
+.photo-drop i{font-size:28px;color:var(--t3);display:block;margin-bottom:6px}
+.photo-drop p{font-size:12px;color:var(--t3)}
+.photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.p-thumb{aspect-ratio:1;border-radius:7px;overflow:hidden;position:relative;border:1px solid var(--bd)}
+.p-thumb img{width:100%;height:100%;object-fit:cover}
+.p-rm{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.7);border:none;border-radius:50%;width:18px;height:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.p-rm i{font-size:10px;color:#fff}
+
+/* MY TICKETS */
+.ticket-item{background:var(--c);border:1px solid var(--bd);border-radius:var(--r);padding:12px 13px;margin-bottom:8px;cursor:pointer}
+.ticket-item:active{background:var(--c2)}
+.ti-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px}
+.ti-id{font-size:11px;color:var(--al);font-weight:700}
+.ti-time{font-size:10px;color:var(--t3)}
+.ti-title{font-size:13px;font-weight:500;color:var(--text);margin-bottom:4px}
+.ti-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+
+/* TICKET DETAIL */
+.detail-card{background:var(--c);border:1px solid var(--bd);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.detail-label{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
+.detail-val{font-size:13px;color:var(--text);line-height:1.6}
+.comment-item{padding:10px 0;border-bottom:1px solid var(--bd)}
+.comment-item:last-child{border-bottom:none}
+.comment-author{font-size:11px;color:var(--al);font-weight:600;margin-bottom:3px}
+.comment-body{font-size:13px;color:var(--text);line-height:1.5}
+.comment-time{font-size:10px;color:var(--t3);margin-top:2px}
+
+/* AI CHAT */
+.chip-row{display:flex;gap:5px;overflow-x:auto;padding-bottom:5px;margin-bottom:11px;scrollbar-width:none}
+.chip{flex-shrink:0;font-size:11px;padding:5px 11px;border-radius:18px;border:1px solid var(--bd2);color:var(--t3);cursor:pointer;white-space:nowrap;background:transparent}
+.chip:active{background:var(--ag);border-color:var(--al);color:var(--al)}
+.chat-outer{display:flex;flex-direction:column;height:calc(100vh - 260px)}
+.chat-msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:9px;margin-bottom:9px}
+.msg{max-width:84%;display:flex;flex-direction:column;gap:3px}
+.msg.usr{align-self:flex-end;align-items:flex-end}
+.msg.bot{align-self:flex-start}
+.bubble{padding:9px 12px;border-radius:11px;font-size:13px;line-height:1.6}
+.msg.usr .bubble{background:var(--al);color:#fff;border-radius:11px 11px 2px 11px}
+.msg.bot .bubble{background:var(--c2);color:var(--text);border:1px solid var(--bd);border-radius:11px 11px 11px 2px}
+.msg-t{font-size:10px;color:var(--t3)}
+.chat-inp{display:flex;gap:7px;align-items:flex-end}
+.chat-inp textarea{flex:1;background:var(--c2);border:1px solid var(--bd2);border-radius:9px;padding:9px 11px;color:var(--text);font-size:13px;resize:none;outline:none;max-height:80px;font-family:inherit}
+.chat-inp textarea:focus{border-color:var(--al)}
+.send-btn{width:38px;height:38px;border-radius:9px;background:var(--al);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.send-btn i{font-size:16px;color:#fff}
+
+/* HISTORY */
+.hist-item{background:var(--c);border:1px solid var(--bd);border-radius:var(--r);padding:12px 13px;margin-bottom:7px}
+.fchip-row{display:flex;gap:5px;margin-bottom:12px;overflow-x:auto;scrollbar-width:none}
+.fchip{padding:5px 13px;border-radius:18px;border:1px solid var(--bd);background:transparent;color:var(--t3);font-size:12px;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.fchip.on{background:var(--ag);border-color:rgba(59,130,246,.35);color:var(--al)}
+
+/* BOTTOM NAV */
+.bnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--bg2);border-top:1px solid var(--bd);display:flex;padding:6px 0;padding-bottom:calc(6px + var(--safe));z-index:100}
+.bn{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:4px 0;position:relative}
+.bn i{font-size:20px;color:var(--t3);transition:color .13s}
+.bn span{font-size:10px;color:var(--t3);transition:color .13s}
+.bn.on i,.bn.on span{color:var(--al)}
+.bn-badge{position:absolute;top:1px;right:calc(50% - 18px);background:var(--al);color:#fff;font-size:9px;min-width:14px;height:14px;border-radius:7px;display:none;align-items:center;justify-content:center;padding:0 3px;font-weight:800}
+
+/* SPINNER & TOAST */
+.spinner{display:inline-block;width:13px;height:13px;border:2px solid rgba(59,130,246,.2);border-top-color:var(--al);border-radius:50%;animation:spin .65s linear infinite;vertical-align:middle;margin-right:3px}
+@keyframes spin{to{transform:rotate(360deg)}}
+#toast{position:fixed;bottom:calc(68px + var(--safe));left:50%;transform:translateX(-50%) translateY(10px);background:var(--bg3);border:1px solid var(--bd2);border-radius:9px;padding:9px 14px;font-size:12px;color:var(--text);z-index:9999;opacity:0;transition:all .22s;pointer-events:none;white-space:nowrap;display:flex;align-items:center;gap:7px;max-width:90vw}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast i{font-size:14px}
+.loading-overlay{position:fixed;inset:0;background:rgba(13,27,42,.85);display:flex;align-items:center;justify-content:center;z-index:999;flex-direction:column;gap:14px}
+.loading-overlay p{font-size:13px;color:var(--t2)}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ── AUTH SCREEN ── -->
+  <div id="authScreen" style="display:flex;flex-direction:column;flex:1">
+    <div class="auth-screen">
+      <div class="auth-logo"><i class="ti ti-lifebuoy"></i></div>
+      <div class="auth-title">IT Support Desk</div>
+      <div class="auth-sub">Sign in to report issues and track your tickets</div>
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <div class="auth-tab on" id="tab-login" onclick="switchTab('login')">Sign in</div>
+          <div class="auth-tab" id="tab-signup" onclick="switchTab('signup')">Create account</div>
+        </div>
+        <div id="loginForm">
+          <label class="f-lbl">Email</label>
+          <input class="f-in" type="email" id="loginEmail" placeholder="you@company.com"/>
+          <label class="f-lbl">Password</label>
+          <input class="f-in" type="password" id="loginPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/>
+          <div class="auth-error" id="loginErr"></div>
+          <button class="btn-full btn-primary" onclick="doLogin()"><i class="ti ti-login"></i>Sign in</button>
+        </div>
+        <div id="signupForm" style="display:none">
+          <label class="f-lbl">Full name</label>
+          <input class="f-in" type="text" id="signupName" placeholder="Your full name"/>
+          <label class="f-lbl">Email</label>
+          <input class="f-in" type="email" id="signupEmail" placeholder="you@company.com"/>
+          <label class="f-lbl">Department</label>
+          <input class="f-in" type="text" id="signupDept" placeholder="e.g. Finance, HR, Sales"/>
+          <label class="f-lbl">Password</label>
+          <input class="f-in" type="password" id="signupPass" placeholder="Min 6 characters"/>
+          <div class="auth-error" id="signupErr"></div>
+          <button class="btn-full btn-primary" onclick="doSignup()"><i class="ti ti-user-plus"></i>Create account</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MAIN APP (shown after login) ── -->
+  <div id="mainApp" style="display:none;flex-direction:column;flex:1;overflow:hidden">
+    <div class="topbar">
+      <div class="tb-row1">
+        <div class="tb-logo"><i class="ti ti-lifebuoy"></i></div>
+        <span class="tb-title" id="pgTitle">IT Support</span>
+        <div class="user-avatar" id="userAvatar" onclick="showProfile()">?</div>
+      </div>
+      <div class="search-bar">
+        <i class="ti ti-search"></i>
+        <input type="text" id="searchIn" placeholder="Search issues…" oninput="doSearch(this.value)"/>
+      </div>
+    </div>
+
+    <div class="scroll">
+      <!-- HOME -->
+      <div class="pane on" id="pane-home">
+        <div class="stat-grid" id="statGrid"></div>
+        <div class="sec-lbl">Categories</div>
+        <div class="cat-grid" id="catGrid"></div>
+        <div class="sec-lbl">Common Issues</div>
+        <div class="issue-list" id="homeIssues"></div>
+      </div>
+
+      <!-- STEPS -->
+      <div class="pane" id="pane-steps">
+        <div class="back-bar" onclick="go('home')"><i class="ti ti-arrow-left"></i>Back</div>
+        <div class="step-head">
+          <div class="step-name" id="stepName">—</div>
+          <div class="prog-track"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+          <div class="prog-lbl" id="progLbl">Step 1 of 1</div>
+        </div>
+        <div id="stepsBody"></div>
+      </div>
+
+      <!-- RAISE TICKET -->
+      <div class="pane" id="pane-ticket">
+        <div class="back-bar" onclick="go('mytickets')"><i class="ti ti-arrow-left"></i>My Tickets</div>
+        <div class="ticket-form-card">
+          <div class="ticket-form-title"><i class="ti ti-ticket"></i>Raise a Support Ticket</div>
+          <label class="f-lbl">Issue title</label>
+          <input class="f-in" type="text" id="tkTitle" placeholder="Brief description of the problem"/>
+          <label class="f-lbl">Category</label>
+          <select class="f-in" id="tkCat">
+            <option value="hardware">Hardware (PC, laptop, RAM)</option>
+            <option value="software">Software (OS, apps, BSOD)</option>
+            <option value="network">Network (WiFi, VPN)</option>
+            <option value="peripheral">Peripheral (printer, mouse)</option>
+            <option value="email">Email (Outlook, calendar)</option>
+            <option value="comms">Comms (Teams, Zoom)</option>
+            <option value="display">Display (monitor, docking)</option>
+            <option value="security">Security (password, VPN)</option>
+          </select>
+          <label class="f-lbl">Priority</label>
+          <select class="f-in" id="tkPri">
+            <option>Low</option><option selected>Medium</option><option>High</option><option>Critical</option>
+          </select>
+          <label class="f-lbl">Full description</label>
+          <textarea class="f-in" id="tkDesc" placeholder="Describe the problem in detail. When did it start? What were you doing? Any error messages?"></textarea>
+          <label class="f-lbl">Steps already tried</label>
+          <textarea class="f-in" id="tkSteps" placeholder="List any troubleshooting steps you've already attempted…" style="min-height:50px"></textarea>
+          <label class="f-lbl">Attach photos (optional)</label>
+          <div class="photo-drop" onclick="document.getElementById('tkPhotos').click()">
+            <i class="ti ti-camera-plus"></i>
+            <p>Take or upload photos of the issue</p>
+          </div>
+          <input type="file" id="tkPhotos" accept="image/*" multiple capture="environment" style="display:none" onchange="handleTicketPhotos(this)"/>
+          <div class="photo-grid" id="tkPhotoGrid"></div>
+          <button class="btn btn-p" onclick="submitTicket()" id="submitTicketBtn" style="margin-top:6px"><i class="ti ti-send"></i>Submit ticket</button>
+        </div>
+      </div>
+
+      <!-- MY TICKETS -->
+      <div class="pane" id="pane-mytickets">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <div style="font-size:16px;font-weight:700;color:var(--text)">My Tickets</div>
+          <button class="btn btn-p" style="padding:8px 14px;font-size:12px;width:auto" onclick="go('ticket')"><i class="ti ti-plus"></i>New</button>
+        </div>
+        <div class="fchip-row">
+          <div class="fchip on" onclick="filterMyTickets('all',this)">All</div>
+          <div class="fchip" onclick="filterMyTickets('open',this)">Open</div>
+          <div class="fchip" onclick="filterMyTickets('in_progress',this)">In Progress</div>
+          <div class="fchip" onclick="filterMyTickets('resolved',this)">Resolved</div>
+        </div>
+        <div id="myTicketsList"></div>
+      </div>
+
+      <!-- TICKET DETAIL -->
+      <div class="pane" id="pane-ticketdetail">
+        <div class="back-bar" onclick="go('mytickets')"><i class="ti ti-arrow-left"></i>My Tickets</div>
+        <div id="ticketDetailBody"></div>
+      </div>
+
+      <!-- AI CHAT -->
+      <div class="pane" id="pane-ai">
+        <div class="chip-row">
+          <div class="chip" onclick="qAsk('My PC won\'t turn on at all')">PC won't start</div>
+          <div class="chip" onclick="qAsk('Outlook keeps crashing on launch')">Outlook crash</div>
+          <div class="chip" onclick="qAsk('Printer showing offline')">Printer offline</div>
+          <div class="chip" onclick="qAsk('WiFi keeps disconnecting')">WiFi dropping</div>
+          <div class="chip" onclick="qAsk('Blue screen BSOD error')">BSOD</div>
+          <div class="chip" onclick="qAsk('Teams microphone not working')">Teams mic</div>
+          <div class="chip" onclick="qAsk('Monitor shows no signal')">No display</div>
+        </div>
+        <div class="chat-outer">
+          <div class="chat-msgs" id="chatMsgs"></div>
+          <div class="chat-inp">
+            <textarea id="chatTxt" placeholder="Describe your IT issue…" rows="1"
+              onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg()}"></textarea>
+            <button class="send-btn" onclick="sendMsg()"><i class="ti ti-send"></i></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- HISTORY -->
+      <div class="pane" id="pane-history">
+        <div class="fchip-row">
+          <div class="fchip on" onclick="filterH('all',this)">All</div>
+          <div class="fchip" onclick="filterH('solved',this)">Resolved</div>
+          <div class="fchip" onclick="filterH('open',this)">Saved</div>
+          <div class="fchip" onclick="filterH('escalated',this)">Escalated</div>
+        </div>
+        <div id="histList"></div>
+      </div>
+    </div>
+
+    <!-- BOTTOM NAV -->
+    <nav class="bnav">
+      <div class="bn on" id="bn-home" onclick="go('home')"><i class="ti ti-home"></i><span>Home</span></div>
+      <div class="bn" id="bn-ai" onclick="go('ai')"><i class="ti ti-robot"></i><span>AI Chat</span></div>
+      <div class="bn" id="bn-mytickets" onclick="go('mytickets')">
+        <i class="ti ti-ticket"></i><span>Tickets</span>
+        <span class="bn-badge" id="tickBadge">0</span>
+      </div>
+      <div class="bn" id="bn-history" onclick="go('history')"><i class="ti ti-history"></i><span>History</span></div>
+    </nav>
+  </div>
+</div>
+
+<div id="toast"><i class="ti ti-info-circle" id="toastIcon"></i><span id="toastMsg"></span></div>
+
+<script>
+// ══════════════════════════════════════════════════════
+//  CONFIGURATION — replace with your Supabase project values
+// ══════════════════════════════════════════════════════
+const SUPABASE_URL = 'https://fiyhmjutafqceuuycxra.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZpeWhtanV0YWZxY2V1dXljeHJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAxNTg3MjQsImV4cCI6MjA5NTczNDcyNH0.j55m-ekxs9w7Z6JaebLQgNEqS_XjRFf_R0d__8tvewU';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// ══════════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════════
+let currentUser = null, currentProfile = null;
+let curIssue = null, curStep = 0;
+let localHist = JSON.parse(localStorage.getItem('m_hist') || '[]');
+let myTickets = [], tkPhotos = [], supportSessions = [];
+let chatHistory = [], chatInit = false;
+
+// ══════════════════════════════════════════════════════
+//  ISSUE DATA
+// ══════════════════════════════════════════════════════
+const BC = {
+  hardware:{bg:'rgba(37,99,235,.15)',c:'#60a5fa',l:'Hardware'},
+  software:{bg:'rgba(22,163,74,.15)',c:'#4ade80',l:'Software'},
+  network:{bg:'rgba(217,119,6,.15)',c:'#fbbf24',l:'Network'},
+  peripheral:{bg:'rgba(219,39,119,.15)',c:'#f472b6',l:'Peripheral'},
+  email:{bg:'rgba(124,58,237,.15)',c:'#a78bfa',l:'Email'},
+  comms:{bg:'rgba(13,148,136,.15)',c:'#2dd4bf',l:'Comms'},
+  display:{bg:'rgba(234,88,12,.15)',c:'#fb923c',l:'Display'},
+  security:{bg:'rgba(220,38,38,.15)',c:'#f87171',l:'Security'},
+};
+let CATS = [
+  {id:'hardware',l:'Hardware',ic:'ti-cpu',c:'#60a5fa',d:'PC, laptop, power'},
+  {id:'software',l:'Software',ic:'ti-apps',c:'#4ade80',d:'OS, apps, BSOD'},
+  {id:'network',l:'Network',ic:'ti-wifi',c:'#fbbf24',d:'WiFi, VPN, internet'},
+  {id:'peripheral',l:'Peripherals',ic:'ti-printer',c:'#f472b6',d:'Printer, mouse, KB'},
+  {id:'email',l:'Email',ic:'ti-mail',c:'#a78bfa',d:'Outlook, calendar'},
+  {id:'comms',l:'Comms',ic:'ti-message-circle',c:'#2dd4bf',d:'Teams, Zoom, audio'},
+  {id:'display',l:'Display',ic:'ti-device-desktop',c:'#fb923c',d:'Monitor, docking'},
+  {id:'security',l:'Security',ic:'ti-shield',c:'#f87171',d:'Passwords, VPN'},
+];
+let ISSUES = [
+  {id:'pc-no-power',t:'PC won\'t turn on',d:'No power, LEDs off, no fan',cat:'hardware',ic:'ti-plug',steps:[
+    {s:'Check the power cable is firmly plugged into both the PC and the wall socket.',tip:'Push it in firmly at both ends — it may look connected but not be seated.'},
+    {s:'Test the wall socket with your phone charger. If dead, try a different outlet.',tip:null},
+    {s:'Check the PSU rocker switch on the back — set to "I" (ON) not "O" (OFF).',tip:'Often nudged when moving the PC.'},
+    {s:'Unplug all USB devices and monitors. Try powering on with only the power cable.',tip:'A faulty USB device can prevent booting.'},
+    {s:'Hold the power button 15 seconds to discharge, then press once normally.',tip:null},
+    {s:'Note any sounds or LED flickers. Report these observations when escalating.',tip:null},
+  ]},
+  {id:'pc-slow',t:'PC running very slowly',d:'Apps sluggish, CPU or RAM maxed',cat:'hardware',ic:'ti-activity',steps:[
+    {s:'Ctrl+Shift+Esc → Task Manager → Performance tab. Note CPU, Memory, Disk %.',tip:'100% Disk is very common — caused by Windows Search indexing or a failing drive.'},
+    {s:'Processes tab → sort by CPU → right-click anything over 50% → End Task.',tip:null},
+    {s:'Restart the PC to clear memory leaks and apply pending updates.',tip:null},
+    {s:'Check C: drive free space. Below 15%? Settings → Storage → Temp files → Clean up.',tip:null},
+    {s:'Run full Windows Defender scan: Windows Security → Virus & threat protection.',tip:null},
+    {s:'Install all pending Windows Updates and restart.',tip:null},
+  ]},
+  {id:'blue-screen',t:'Blue screen (BSOD)',d:'Windows crashes with a blue screen',cat:'software',ic:'ti-alert-triangle',steps:[
+    {s:'Photograph the STOP code on the blue screen (e.g. CRITICAL_PROCESS_DIED).',tip:'The QR code links to Microsoft docs for that specific error.'},
+    {s:'Restart — many BSODs are one-off events.',tip:null},
+    {s:'Install all pending Windows Updates.',tip:null},
+    {s:'Command Prompt (Admin): sfc /scannow — wait. Then: DISM /Online /Cleanup-Image /RestoreHealth',tip:null},
+    {s:'Event Viewer → Windows Logs → System → red Critical events near crash time.',tip:null},
+    {s:'Update or roll back the driver named in the BSOD error.',tip:null},
+  ]},
+  {id:'no-wifi',t:'No WiFi connection',d:'Can\'t connect or very slow',cat:'network',ic:'ti-wifi-off',steps:[
+    {s:'Toggle WiFi off and back on in system tray. Confirm Airplane mode is OFF.',tip:null},
+    {s:'Forget and reconnect: Settings → Network → WiFi → Manage known networks.',tip:null},
+    {s:'Restart router and modem — unplug both 30 sec, modem first, then router.',tip:null},
+    {s:'Test from another device. If both fail, issue is the router or ISP.',tip:null},
+    {s:'Command Prompt (Admin): ipconfig /flushdns then netsh winsock reset → Restart.',tip:null},
+  ]},
+  {id:'printer-offline',t:'Printer showing offline',d:'Printer won\'t print, shows offline',cat:'peripheral',ic:'ti-printer',steps:[
+    {s:'Confirm printer is on — all lights solid green, no red/amber. Check display.',tip:null},
+    {s:'USB: unplug into a direct PC port (not a hub). Network: confirm on same WiFi.',tip:null},
+    {s:'Clear print queue: Control Panel → Devices and Printers → right-click → See what\'s printing → cancel all.',tip:'A stuck job blocks all printing.'},
+    {s:'Restart Print Spooler: Win+R → services.msc → Print Spooler → Restart.',tip:null},
+    {s:'Set as default and test: right-click printer → Set as default → Print Test Page.',tip:null},
+    {s:'Remove and reinstall printer. Download latest driver from manufacturer first.',tip:null},
+  ]},
+  {id:'outlook-crash',t:'Outlook won\'t open',d:'Email client crashes on launch',cat:'email',ic:'ti-mail-off',steps:[
+    {s:'Task Manager → end all OUTLOOK.EXE processes → relaunch.',tip:null},
+    {s:'Open in Safe Mode: Win+R → outlook /safe → Enter.',tip:'If it opens, an add-in is the problem.'},
+    {s:'Disable all add-ins: File → Options → Add-ins → Manage COM Add-ins → uncheck all.',tip:null},
+    {s:'Repair Office: Control Panel → Programs → Microsoft 365 → Change → Quick Repair.',tip:null},
+    {s:'Create a new profile: Control Panel → Mail → Show Profiles → Add.',tip:null},
+  ]},
+  {id:'teams-audio',t:'Teams: no audio or mic',d:'Can\'t hear others or be heard',cat:'comms',ic:'ti-microphone-off',steps:[
+    {s:'In Teams call: … → Device Settings → select correct Speaker and Microphone.',tip:'Teams frequently defaults to the wrong device.'},
+    {s:'Right-click speaker in system tray → Sound Settings → check output and input.',tip:null},
+    {s:'Teams Settings (Ctrl+,) → Devices → Make a test call.',tip:null},
+    {s:'Windows Settings → Privacy & security → Microphone → allow Teams.',tip:null},
+    {s:'Unplug and replug USB headset into a different port.',tip:null},
+  ]},
+  {id:'monitor-no-signal',t:'Monitor shows no signal',d:'Screen blank or "No Signal"',cat:'display',ic:'ti-device-desktop-off',steps:[
+    {s:'Press the monitor\'s physical power button. Confirm its power LED is on.',tip:null},
+    {s:'Firmly reseat the video cable at both ends.',tip:'HDMI is easily half-inserted.'},
+    {s:'Try a different cable — cables fail more than ports.',tip:null},
+    {s:'Try both onboard and dedicated GPU outputs on the PC.',tip:null},
+    {s:'Test the monitor with another PC to confirm the panel works.',tip:null},
+  ]},
+  {id:'password-expired',t:'Password expired or locked',d:'Login rejected or account locked',cat:'security',ic:'ti-key',steps:[
+    {s:'Identify which system: Windows login, VPN, email, or a specific app.',tip:null},
+    {s:'Try outlook.office.com in a browser with the same credentials.',tip:null},
+    {s:'Look for a self-service password reset link on the login page.',tip:null},
+    {s:'Contact IT Helpdesk with your full username. Have employee ID ready.',tip:null},
+    {s:'After reset, update browser saved passwords, Teams, Outlook, and VPN client.',tip:null},
+  ]},
+  {id:'vpn-issue',t:'VPN not connecting',d:'VPN fails, times out, or drops',cat:'network',ic:'ti-lock',steps:[
+    {s:'Confirm internet works without VPN first.',tip:null},
+    {s:'Check credentials — corporate passwords expire every 60–90 days.',tip:null},
+    {s:'Force-close VPN client (Task Manager) and reopen, then retry.',tip:null},
+    {s:'Try a different VPN server if available.',tip:null},
+    {s:'Temporarily disable firewall/AV, connect, re-enable immediately.',tip:null},
+    {s:'Uninstall and reinstall VPN client fresh from IT portal.',tip:null},
+  ]},
+  {id:'app-crash',t:'Application keeps crashing',d:'Software closes unexpectedly',cat:'software',ic:'ti-mood-sad',steps:[
+    {s:'Close all instances (Task Manager) and reopen.',tip:null},
+    {s:'Right-click shortcut → Run as administrator.',tip:null},
+    {s:'Update via Help → Check for Updates or Microsoft Store.',tip:null},
+    {s:'Uninstall and reinstall fresh from official source.',tip:'Back up config files first.'},
+    {s:'Event Viewer → Application log → Error entries at crash time.',tip:null},
+  ]},
+  {id:'mouse-keyboard',t:'Mouse / keyboard not working',d:'Input device not detected',cat:'peripheral',ic:'ti-keyboard',steps:[
+    {s:'Unplug and plug into a different USB port directly on the PC.',tip:'Avoid hubs.'},
+    {s:'Test on another PC to confirm device works.',tip:null},
+    {s:'Wireless: replace batteries and re-pair (hold pairing button 5+ sec).',tip:null},
+    {s:'Device Manager → look for yellow warning icons under Mice/Keyboards.',tip:null},
+    {s:'Uninstall device in Device Manager, unplug and replug — Windows reinstalls.',tip:null},
+  ]},
+];
+
+async function loadSupportContent() {
+  const { data: cats, error: catErr } = await sb.from('support_categories').select('*').eq('is_active', true).order('sort_order');
+  if (!catErr && cats?.length) {
+    CATS = cats.map(c => ({id:c.id,l:c.label,ic:c.icon || 'ti-folder',c:c.color || '#60a5fa',d:c.description || ''}));
+    CATS.forEach(c => {
+      BC[c.id] = BC[c.id] || {bg:'rgba(37,99,235,.15)',c:c.c,l:c.l};
+      BC[c.id].l = c.l;
+      BC[c.id].c = c.c;
+    });
+  }
+
+  const { data: issues, error: issueErr } = await sb.from('support_issues').select('*').eq('is_active', true).order('sort_order');
+  if (!issueErr && issues?.length) {
+    ISSUES = issues.map(i => ({
+      id:i.id,
+      t:i.title,
+      d:i.description || '',
+      cat:i.category_id,
+      ic:i.icon || 'ti-tools',
+      steps:Array.isArray(i.steps) ? i.steps : [],
+    })).filter(i => i.steps.length);
+  }
+  renderCategorySelect();
+}
+
+function renderCategorySelect() {
+  const sel = document.getElementById('tkCat');
+  if (!sel) return;
+  const selected = sel.value;
+  sel.innerHTML = CATS.map(c => `<option value="${c.id}">${c.l}${c.d ? ' (' + c.d + ')' : ''}</option>`).join('');
+  if (CATS.some(c => c.id === selected)) sel.value = selected;
+}
+
+// ══════════════════════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════════════════════
+sb.auth.onAuthStateChange(async (event, session) => {
+  if (session?.user) {
+    currentUser = session.user;
+    await loadProfile();
+    showApp();
+  } else {
+    currentUser = null;
+    currentProfile = null;
+    showAuthScreen();
+  }
+});
+
+async function loadProfile() {
+  const { data } = await sb.from('profiles').select('*').eq('id', currentUser.id).single();
+  currentProfile = data;
+  if (data?.full_name) {
+    document.getElementById('userAvatar').textContent = data.full_name.charAt(0).toUpperCase();
+  }
+}
+
+function switchTab(tab) {
+  document.getElementById('loginForm').style.display = tab === 'login' ? 'block' : 'none';
+  document.getElementById('signupForm').style.display = tab === 'signup' ? 'block' : 'none';
+  document.getElementById('tab-login').classList.toggle('on', tab === 'login');
+  document.getElementById('tab-signup').classList.toggle('on', tab === 'signup');
+}
+
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  document.getElementById('loginErr').textContent = '';
+  if (!email || !pass) { document.getElementById('loginErr').textContent = 'Please enter email and password.'; return; }
+  const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+  if (error) document.getElementById('loginErr').textContent = error.message;
+}
+
+async function doSignup() {
+  const name = document.getElementById('signupName').value.trim();
+  const email = document.getElementById('signupEmail').value.trim();
+  const dept = document.getElementById('signupDept').value.trim();
+  const pass = document.getElementById('signupPass').value;
+  document.getElementById('signupErr').textContent = '';
+  if (!name || !email || !pass) { document.getElementById('signupErr').textContent = 'Please fill in all fields.'; return; }
+  if (pass.length < 6) { document.getElementById('signupErr').textContent = 'Password must be at least 6 characters.'; return; }
+  const { error } = await sb.auth.signUp({
+    email, password: pass,
+    options: { data: { full_name: name, department: dept } }
+  });
+  if (error) document.getElementById('signupErr').textContent = error.message;
+  else { document.getElementById('signupErr').style.color = 'var(--gl)'; document.getElementById('signupErr').textContent = 'Account created! Check your email to verify, then sign in.'; }
+}
+
+async function doSignout() {
+  await sb.auth.signOut();
+  toast('Signed out', 'ti-logout');
+}
+
+function showProfile() {
+  const name = currentProfile?.full_name || currentUser?.email || 'User';
+  const role = currentProfile?.role || 'user';
+  const dept = currentProfile?.department || '—';
+  if (confirm(`${name}\nRole: ${role}\nDept: ${dept}\n\nSign out?`)) doSignout();
+}
+
+async function showApp() {
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'flex';
+  await loadSupportContent();
+  renderHome();
+  await Promise.all([loadMyTickets(), loadMySessions()]);
+  initChat();
+}
+
+function showAuthScreen() {
+  document.getElementById('authScreen').style.display = 'flex';
+  document.getElementById('mainApp').style.display = 'none';
+}
+
+// ══════════════════════════════════════════════════════
+//  NAV
+// ══════════════════════════════════════════════════════
+const TITLES = {home:'IT Support',steps:'Troubleshooter',ticket:'New Ticket',mytickets:'My Tickets',ticketdetail:'Ticket Detail',ai:'AI Assistant',history:'History'};
+function go(name) {
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.bn').forEach(b => b.classList.remove('on'));
+  document.getElementById('pane-' + name).classList.add('on');
+  const bn = document.getElementById('bn-' + name);
+  if (bn) bn.classList.add('on');
+  document.getElementById('pgTitle').textContent = TITLES[name] || 'IT Support';
+  if (name === 'history') { loadMySessions(); renderHist('all'); }
+  if (name === 'mytickets') loadMyTickets();
+}
+
+// ══════════════════════════════════════════════════════
+//  HOME
+// ══════════════════════════════════════════════════════
+function renderHome() {
+  const hist = supportSessions.length ? supportSessions : localHist;
+  const solved = hist.filter(h => h.st === 'solved' || h.status === 'solved').length;
+  const myOpen = myTickets.filter(t => t.status === 'open' || t.status === 'in_progress').length;
+  document.getElementById('statGrid').innerHTML = `
+    <div class="stat"><div class="stat-v">${hist.length}</div><div class="stat-l">Sessions</div></div>
+    <div class="stat"><div class="stat-v" style="color:var(--gl)">${solved}</div><div class="stat-l">Self-resolved</div></div>
+    <div class="stat"><div class="stat-v" style="color:var(--aml)">${myTickets.length}</div><div class="stat-l">My tickets</div></div>
+    <div class="stat"><div class="stat-v" style="color:var(--rl)">${myOpen}</div><div class="stat-l">Open tickets</div></div>`;
+  document.getElementById('catGrid').innerHTML = CATS.map(c =>
+    `<div class="cat-card" onclick="filterCat('${c.id}')"><i class="ti ${c.ic}" style="color:${c.c}"></i><div class="cat-cn">${c.l}</div><div class="cat-cd">${c.d}</div></div>`
+  ).join('');
+  renderIssueList(ISSUES);
+}
+
+function renderIssueList(list) {
+  document.getElementById('homeIssues').innerHTML = list.length
+    ? list.map(i => {
+        const bc = BC[i.cat] || BC.hardware;
+        return `<div class="issue-item" onclick="startFix('${i.id}')">
+          <i class="ti ${i.ic} ii-ico" style="color:${bc.c}"></i>
+          <div class="ii-info"><div class="ii-title">${i.t}</div><div class="ii-desc">${i.d}</div></div>
+          <span class="badge" style="background:${bc.bg};color:${bc.c}">${bc.l}</span>
+        </div>`;
+      }).join('')
+    : '<div style="text-align:center;padding:30px;color:var(--t3);font-size:13px">No issues found.</div>';
+}
+
+function filterCat(id) { renderIssueList(ISSUES.filter(i => i.cat === id)); document.getElementById('homeIssues').scrollIntoView({behavior:'smooth'}); }
+function doSearch(q) { renderIssueList(q.trim() ? ISSUES.filter(i => (i.t+i.d).toLowerCase().includes(q.toLowerCase())) : ISSUES); }
+
+// ══════════════════════════════════════════════════════
+//  TROUBLESHOOTER
+// ══════════════════════════════════════════════════════
+function startFix(id) {
+  curIssue = ISSUES.find(i => i.id === id); curStep = 0;
+  document.getElementById('stepName').textContent = curIssue.t;
+  go('steps'); document.getElementById('bn-home').classList.add('on');
+  renderStep();
+}
+
+function renderStep() {
+  const total = curIssue.steps.length;
+  document.getElementById('progFill').style.width = Math.round((curStep/total)*100) + '%';
+  document.getElementById('progLbl').textContent = `Step ${curStep+1} of ${total}`;
+  if (curStep >= total) {
+    document.getElementById('stepsBody').innerHTML = `
+      <div style="background:rgba(217,119,6,.07);border:1px solid rgba(217,119,6,.22);border-radius:var(--r);padding:16px">
+        <div style="font-size:16px;color:var(--aml);margin-bottom:8px">All steps tried</div>
+        <p style="font-size:12px;color:var(--t3);margin-bottom:14px">None of the steps resolved it? Raise a ticket and IT will follow up.</p>
+        <div style="display:flex;flex-direction:column;gap:7px">
+          <button class="btn btn-p" onclick="prefillTicketFromSession()"><i class="ti ti-ticket"></i>Raise a ticket for this issue</button>
+          <button class="btn btn-s" onclick="logSess('open')"><i class="ti ti-device-floppy"></i>Save session & exit</button>
+        </div>
+      </div>`;
+    return;
+  }
+  const step = curIssue.steps[curStep];
+  document.getElementById('stepsBody').innerHTML = `
+    <div class="step-card">
+      <div class="step-n">Step ${curStep+1} of ${total}</div>
+      <div class="step-txt">${step.s}</div>
+      ${step.tip ? `<div class="step-tip"><i class="ti ti-bulb" style="font-size:12px;margin-right:4px;color:var(--al)"></i>${step.tip}</div>` : ''}
+      <div class="step-btns">
+        <button class="btn btn-p green" onclick="stepDone(true)"><i class="ti ti-check"></i>Done — this fixed it!</button>
+        <button class="btn btn-s" onclick="stepDone(false)">Didn't work — next step</button>
+        ${curStep>0?`<button class="btn btn-s" onclick="prevStep()"><i class="ti ti-arrow-left"></i>Back</button>`:''}
+        <button class="btn btn-d" onclick="logSess('open')"><i class="ti ti-device-floppy"></i>Save & exit</button>
+      </div>
+    </div>
+    <div style="margin-top:9px;padding:9px 11px;background:var(--c);border:1px solid var(--bd);border-radius:8px;font-size:11px;color:var(--t3);display:flex;align-items:center;gap:7px;cursor:pointer" onclick="go('ai');qAsk('Help me with this step for ${curIssue.t.replace(/'/g,'')}: ${step.s.replace(/'/g,'').slice(0,80)}')">
+      <i class="ti ti-robot" style="color:var(--al);font-size:14px"></i>Ask AI for more detail →
+    </div>`;
+}
+
+function stepDone(solved) {
+  if (solved) {
+    document.getElementById('progFill').style.width = '100%';
+    document.getElementById('stepsBody').innerHTML = `
+      <div class="resolved">
+        <i class="ti ti-circle-check big"></i>
+        <h3>Issue resolved!</h3>
+        <p>Step ${curStep+1} fixed it.</p>
+        <div style="display:flex;flex-direction:column;gap:7px;margin-top:16px">
+          <button class="btn btn-p green" onclick="logSess('solved')"><i class="ti ti-device-floppy"></i>Save to history</button>
+          <button class="btn btn-s" onclick="go('home')"><i class="ti ti-home"></i>Back to home</button>
+        </div>
+      </div>`;
+  } else { curStep++; renderStep(); }
+}
+function prevStep() { if (curStep > 0) { curStep--; renderStep(); } }
+function logSess(st) {
+  if (!curIssue) return;
+  const item = {id:curIssue.id,t:curIssue.t,cat:curIssue.cat,st,step:curStep+1,ts:Date.now()};
+  localHist.unshift(item);
+  localStorage.setItem('m_hist', JSON.stringify(localHist));
+  supportSessions.unshift(item);
+  if (currentUser) {
+    sb.from('sessions').insert({user_id:currentUser.id,issue_id:curIssue.id,issue_title:curIssue.t,category:curIssue.cat,status:st,steps_reached:curStep+1}).then(({data,error})=>{
+      if (!error) loadMySessions();
+    });
+  }
+  toast(st==='solved'?'Saved as Resolved ✅':'Session saved','ti-device-floppy');
+  if (st==='solved') setTimeout(()=>go('home'),700);
+  else go('history');
+}
+
+function prefillTicketFromSession() {
+  if (!curIssue) return;
+  go('ticket');
+  document.getElementById('tkTitle').value = curIssue.t;
+  document.getElementById('tkCat').value = curIssue.cat;
+  document.getElementById('tkSteps').value = curIssue.steps.slice(0, curStep+1).map((s,i) => `${i+1}. ${s.s}`).join('\n');
+  logSess('escalated');
+}
+
+// ══════════════════════════════════════════════════════
+//  TICKETS
+// ══════════════════════════════════════════════════════
+function handleTicketPhotos(inp) {
+  Array.from(inp.files).forEach(f => {
+    const r = new FileReader();
+    r.onload = e => { tkPhotos.push({file:f,src:e.target.result}); renderTkPhotoGrid(); };
+    r.readAsDataURL(f);
+  });
+}
+function renderTkPhotoGrid() {
+  document.getElementById('tkPhotoGrid').innerHTML = tkPhotos.map((p,i) =>
+    `<div class="p-thumb"><img src="${p.src}" alt=""/><button class="p-rm" onclick="tkPhotos.splice(${i},1);renderTkPhotoGrid()"><i class="ti ti-x"></i></button></div>`
+  ).join('');
+}
+
+async function submitTicket() {
+  const title = document.getElementById('tkTitle').value.trim();
+  const desc = document.getElementById('tkDesc').value.trim();
+  if (!title || !desc) { toast('Please fill in title and description','ti-alert-circle'); return; }
+  const btn = document.getElementById('submitTicketBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Submitting…';
+  try {
+    // Upload photos to Supabase Storage
+    const photoUrls = [];
+    for (const p of tkPhotos) {
+      const filename = `${currentUser.id}/${Date.now()}_${p.file.name}`;
+      const { data, error } = await sb.storage.from('ticket-photos').upload(filename, p.file);
+      if (!error && data) {
+        const { data: urlData } = sb.storage.from('ticket-photos').getPublicUrl(filename);
+        photoUrls.push(urlData.publicUrl);
+      }
+    }
+    // Insert ticket
+    const { data, error } = await sb.from('tickets').insert({
+      user_id: currentUser.id,
+      user_name: currentProfile?.full_name || currentUser.email,
+      user_email: currentUser.email,
+      category: document.getElementById('tkCat').value,
+      priority: document.getElementById('tkPri').value,
+      title,
+      description: desc,
+      steps_tried: document.getElementById('tkSteps').value.trim() || null,
+      photo_urls: photoUrls.length ? photoUrls : null,
+    }).select().single();
+    if (error) throw error;
+    // Reset form
+    ['tkTitle','tkDesc','tkSteps'].forEach(id => document.getElementById(id).value = '');
+    tkPhotos = []; renderTkPhotoGrid();
+    toast(`Ticket ${data.ticket_no} submitted ✅`, 'ti-ticket');
+    await loadMyTickets();
+    go('mytickets');
+  } catch(e) {
+    toast('Error: ' + e.message, 'ti-alert-circle');
+  } finally {
+    btn.disabled = false; btn.innerHTML = '<i class="ti ti-send"></i>Submit ticket';
+  }
+}
+
+async function loadMyTickets() {
+  if (!currentUser) return;
+  const { data } = await sb.from('tickets').select('*').eq('user_id', currentUser.id).order('created_at', {ascending:false});
+  myTickets = data || [];
+  renderHome();
+  const openCount = myTickets.filter(t => ['open','in_progress'].includes(t.status)).length;
+  const badge = document.getElementById('tickBadge');
+  badge.textContent = openCount; badge.style.display = openCount ? 'flex' : 'none';
+  renderMyTickets('all');
+}
+
+async function loadMySessions() {
+  if (!currentUser) return;
+  const { data, error } = await sb.from('sessions').select('*').eq('user_id', currentUser.id).order('created_at', {ascending:false});
+  if (!error) supportSessions = (data || []).map(s => ({
+    id:s.issue_id,
+    t:s.issue_title,
+    cat:s.category,
+    st:s.status,
+    step:s.steps_reached,
+    ts:s.created_at,
+  }));
+  renderHome();
+}
+
+function renderMyTickets(filter) {
+  let data = filter === 'all' ? myTickets : myTickets.filter(t => t.status === filter);
+  const el = document.getElementById('myTicketsList');
+  if (!data.length) { el.innerHTML = `<div style="text-align:center;padding:30px;color:var(--t3);font-size:13px">No ${filter==='all'?'':''+filter+' '}tickets yet.<br><br><button class="btn btn-p" style="width:auto;padding:10px 20px" onclick="go('ticket')"><i class="ti ti-plus"></i>Raise a ticket</button></div>`; return; }
+  el.innerHTML = data.map(t => {
+    const bc = BC[t.category] || BC.hardware;
+    const [sdot,slbl] = statusMeta(t.status);
+    return `<div class="ticket-item" onclick="showTicketDetail('${t.id}')">
+      <div class="ti-header">
+        <span class="ti-id">${t.ticket_no || 'TKT-????'}</span>
+        <span class="ti-time">${fmtTime(t.created_at)}</span>
+      </div>
+      <div class="ti-title">${t.title}</div>
+      <div class="ti-meta">
+        <span class="badge" style="background:${bc.bg};color:${bc.c}">${bc.l}</span>
+        <span class="badge" style="background:${sdot.bg};color:${sdot.c}">${slbl}</span>
+        <span style="font-size:10px;color:var(--t3);margin-left:auto">${t.priority}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterMyTickets(f, btn) {
+  document.querySelectorAll('.fchip').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  renderMyTickets(f);
+}
+
+async function showTicketDetail(id) {
+  const ticket = myTickets.find(t => t.id === id);
+  if (!ticket) return;
+  const { data: comments } = await sb.from('comments').select('*').eq('ticket_id', id).eq('is_internal', false).order('created_at');
+  const bc = BC[ticket.category] || BC.hardware;
+  const [sdot, slbl] = statusMeta(ticket.status);
+  document.getElementById('ticketDetailBody').innerHTML = `
+    <div class="detail-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <span style="font-size:15px;font-weight:700;color:var(--text)">${ticket.ticket_no}</span>
+        <span class="badge" style="background:${sdot.bg};color:${sdot.c}">${slbl}</span>
+      </div>
+      <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:12px">${ticket.title}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <span class="badge" style="background:${bc.bg};color:${bc.c}">${bc.l}</span>
+        <span style="font-size:11px;color:var(--t3)">${ticket.priority} priority</span>
+        <span style="font-size:11px;color:var(--t3)">Submitted ${fmtTime(ticket.created_at)}</span>
+      </div>
+      <div class="detail-label">Description</div>
+      <div class="detail-val">${ticket.description}</div>
+      ${ticket.steps_tried?`<div class="detail-label" style="margin-top:10px">Steps tried</div><div class="detail-val">${ticket.steps_tried}</div>`:''}
+      ${ticket.resolution?`<div style="margin-top:12px;padding:10px;background:rgba(22,163,74,.08);border:1px solid rgba(22,163,74,.25);border-radius:8px"><div class="detail-label" style="color:var(--gl)">Resolution from IT</div><div class="detail-val">${ticket.resolution}</div></div>`:''}
+    </div>
+    <div class="detail-card">
+      <div class="detail-label" style="margin-bottom:10px">Comments from IT</div>
+      ${(comments||[]).length ? (comments||[]).map(c=>`
+        <div class="comment-item">
+          <div class="comment-author">${c.author_name}</div>
+          <div class="comment-body">${c.body}</div>
+          <div class="comment-time">${fmtTime(c.created_at)}</div>
+        </div>`).join('') : '<p style="font-size:12px;color:var(--t3)">No comments yet. IT will respond here.</p>'}
+    </div>`;
+  go('ticketdetail');
+}
+
+function statusMeta(s) {
+  const m = {
+    open: [{bg:'rgba(217,119,6,.15)',c:'#fbbf24'},'Open'],
+    in_progress: [{bg:'rgba(37,99,235,.15)',c:'#60a5fa'},'In Progress'],
+    resolved: [{bg:'rgba(22,163,74,.15)',c:'#4ade80'},'Resolved'],
+    closed: [{bg:'rgba(100,116,139,.15)',c:'#94a3b8'},'Closed'],
+  };
+  return m[s] || m.open;
+}
+
+// ══════════════════════════════════════════════════════
+//  AI CHAT
+// ══════════════════════════════════════════════════════
+async function callAI(messages, sys) {
+  try {
+    const msgs = sys ? [{role:'system',content:sys},...messages] : messages;
+    const r = await fetch('/api/ai', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({messages:msgs})
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'AI request failed.');
+    return d.result || d.choices?.[0]?.message?.content || 'No response received.';
+  } catch(e) { return '⚠️ AI connection issue: ' + e.message; }
+}
+
+function initChat() {
+  if (chatInit) return; chatInit = true;
+  addBubble('bot', `Hi ${currentProfile?.full_name?.split(' ')[0] || 'there'}! 👋 I'm your IT support AI. Describe any tech issue and I'll walk you through fixing it. What's going wrong?`);
+}
+function addBubble(role, html) {
+  const el = document.getElementById('chatMsgs');
+  const d = document.createElement('div');
+  d.className = 'msg ' + (role==='user'?'usr':'bot');
+  d.innerHTML = `<div class="bubble">${html}</div><div class="msg-t">${new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div>`;
+  el.appendChild(d); el.scrollTop = el.scrollHeight; return d;
+}
+async function sendMsg() {
+  const inp = document.getElementById('chatTxt');
+  const msg = inp.value.trim(); if (!msg) return;
+  inp.value = ''; addBubble('user', msg);
+  chatHistory.push({role:'user',content:msg});
+  const thinking = addBubble('bot','<span class="spinner"></span> Thinking…');
+  const sys = 'You are an expert IT support technician for office users on Windows 10/11. Give clear, numbered troubleshooting steps. Be concise — mobile app. End by saying to escalate if steps fail.';
+  const reply = await callAI(chatHistory.slice(-8), sys);
+  thinking.querySelector('.bubble').innerHTML = reply.replace(/\n/g,'<br>');
+  chatHistory.push({role:'assistant',content:reply});
+}
+function qAsk(q) { document.getElementById('chatTxt').value = q; sendMsg(); }
+
+// ══════════════════════════════════════════════════════
+//  HISTORY
+// ══════════════════════════════════════════════════════
+function renderHist(filter) {
+  const hist = supportSessions.length ? supportSessions : localHist;
+  let data = filter==='all' ? hist : hist.filter(h => h.st===filter || h.status===filter);
+  const el = document.getElementById('histList');
+  if (!data.length) { el.innerHTML=`<div style="text-align:center;padding:30px;color:var(--t3);font-size:13px">No sessions yet.</div>`; return; }
+  el.innerHTML = data.map(h => {
+    const bc = BC[h.cat]||BC.hardware;
+    const dcls = h.st==='solved'?'var(--gl)':h.st==='escalated'?'var(--rl)':'var(--aml)';
+    const dlbl = h.st==='solved'?'Resolved':h.st==='escalated'?'Escalated':'Saved';
+    return `<div class="hist-item">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+        <span style="font-size:13px;font-weight:500;color:var(--text);flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-right:8px">${h.t}</span>
+        <span style="font-size:10px;color:var(--t3)">${fmtTime(h.ts)}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <span style="width:6px;height:6px;border-radius:50%;background:${dcls};flex-shrink:0"></span>
+        <span style="font-size:11px;color:var(--t3)">${dlbl} · Step ${h.step}</span>
+        <span class="badge" style="background:${bc.bg};color:${bc.c};margin-left:auto">${bc.l}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+function filterH(f, btn) { document.querySelectorAll('.fchip').forEach(b=>b.classList.remove('on')); btn.classList.add('on'); renderHist(f); }
+
+// ══════════════════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════════════════
+function fmtTime(ts) {
+  const d = new Date(ts);
+  return d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) + ' · ' + d.toLocaleDateString([],{month:'short',day:'numeric'});
+}
+let toastT;
+function toast(msg, icon='ti-info-circle') {
+  document.getElementById('toastIcon').className='ti '+icon;
+  document.getElementById('toastMsg').textContent=msg;
+  const t=document.getElementById('toast');
+  t.classList.add('show'); clearTimeout(toastT);
+  toastT=setTimeout(()=>t.classList.remove('show'),2800);
+}
+</script>
+</body>
+</html>
