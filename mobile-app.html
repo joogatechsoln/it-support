@@ -188,6 +188,18 @@ select.f-in option{background:var(--bg2);color:var(--text)}
 #toast i{font-size:14px}
 .loading-overlay{position:fixed;inset:0;background:rgba(13,27,42,.85);display:flex;align-items:center;justify-content:center;z-index:999;flex-direction:column;gap:14px}
 .loading-overlay p{font-size:13px;color:var(--t2)}
+.ai-meta{margin-top:8px;font-size:10px;color:var(--t3);line-height:1.5}
+.ai-meta ol{padding-left:16px}
+.ai-meta a{color:var(--al)}
+pre{background:rgba(0,0,0,.35);border:1px solid var(--bd2);border-radius:7px;padding:8px;margin:6px 0;overflow-x:auto;max-width:100%}
+pre,pre code,code{font-family:Consolas,ui-monospace,monospace!important;font-size:11px}
+code{background:rgba(0,0,0,.3);border-radius:4px;padding:1px 4px;overflow-wrap:anywhere}
+pre code{background:none;padding:0;white-space:pre;overflow-wrap:normal}
+.bubble{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.msg{min-width:0}
+.step-txt,.step-tip{overflow-wrap:anywhere}
+.ai-note{font-size:10px;color:var(--t3);margin-bottom:7px;line-height:1.4}
+.suite-row{display:flex;gap:5px;margin-bottom:10px;overflow-x:auto}
 </style>
 </head>
 <body>
@@ -247,6 +259,7 @@ select.f-in option{background:var(--bg2);color:var(--text)}
       <div class="pane on" id="pane-home">
         <div class="stat-grid" id="statGrid"></div>
         <div class="sec-lbl">Categories</div>
+        <div class="suite-row" id="suiteRow"></div>
         <div class="cat-grid" id="catGrid"></div>
         <div class="sec-lbl">Common Issues</div>
         <div class="issue-list" id="homeIssues"></div>
@@ -323,7 +336,12 @@ select.f-in option{background:var(--bg2);color:var(--text)}
 
       <!-- AI CHAT -->
       <div class="pane" id="pane-ai">
+        <div class="ai-note">AI answers can be wrong. Never type passwords or codes: messages are processed by third-party AI services.</div>
         <div class="chip-row">
+          <div class="chip" onclick="qAsk('I changed my phone and cannot approve Microsoft sign-ins')">New phone MFA</div>
+          <div class="chip" onclick="qAsk('Microsoft sign-in is blocked by Conditional Access')">Sign-in blocked</div>
+          <div class="chip" onclick="qAsk('An app says I need admin approval')">Admin approval</div>
+          <div class="chip" onclick="qAsk('I cannot connect to Azure Virtual Desktop')">Virtual Desktop</div>
           <div class="chip" onclick="qAsk('My PC won\'t turn on at all')">PC won't start</div>
           <div class="chip" onclick="qAsk('Outlook keeps crashing on launch')">Outlook crash</div>
           <div class="chip" onclick="qAsk('Printer showing offline')">Printer offline</div>
@@ -369,6 +387,7 @@ select.f-in option{background:var(--bg2);color:var(--text)}
 
 <div id="toast"><i class="ti ti-info-circle" id="toastIcon"></i><span id="toastMsg"></span></div>
 
+<script src="./common.js"></script>
 <script>
 // ══════════════════════════════════════════════════════
 //  CONFIGURATION — replace with your Supabase project values
@@ -384,7 +403,9 @@ let currentUser = null, currentProfile = null;
 let curIssue = null, curStep = 0;
 let localHist = JSON.parse(localStorage.getItem('m_hist') || '[]');
 let myTickets = [], tkPhotos = [], supportSessions = [];
-let chatHistory = [], chatInit = false;
+let chatHistory = [], chatInit = false, chatBusy = false, chatGeneration = 0;
+let activeSuite = 'general';
+const SUITES = {general:'General IT', entra:'Microsoft Entra', azure:'Microsoft Azure'};
 
 // ══════════════════════════════════════════════════════
 //  ISSUE DATA
@@ -504,7 +525,7 @@ let ISSUES = [
 async function loadSupportContent() {
   const { data: cats, error: catErr } = await sb.from('support_categories').select('*').eq('is_active', true).order('sort_order');
   if (!catErr && cats?.length) {
-    CATS = cats.map(c => ({id:c.id,l:c.label,ic:c.icon || 'ti-folder',c:c.color || '#60a5fa',d:c.description || ''}));
+    CATS = cats.map(c => ({id:c.id,l:c.label,ic:c.icon || 'ti-folder',c:c.color || '#60a5fa',d:c.description || '',s:c.suite || 'general'}));
     CATS.forEach(c => {
       BC[c.id] = BC[c.id] || {bg:'rgba(37,99,235,.15)',c:c.c,l:c.l};
       BC[c.id].l = c.l;
@@ -530,7 +551,10 @@ function renderCategorySelect() {
   const sel = document.getElementById('tkCat');
   if (!sel) return;
   const selected = sel.value;
-  sel.innerHTML = CATS.map(c => `<option value="${c.id}">${c.l}${c.d ? ' (' + c.d + ')' : ''}</option>`).join('');
+  sel.innerHTML = Object.entries(SUITES).map(([s,label]) => {
+    const opts = CATS.filter(c => suiteOf(c.id) === s).map(c => `<option value="${esc(c.id)}">${esc(c.l)}${c.d ? ' (' + esc(c.d) + ')' : ''}</option>`).join('');
+    return opts ? `<optgroup label="${label}">${opts}</optgroup>` : '';
+  }).join('');
   if (CATS.some(c => c.id === selected)) sel.value = selected;
 }
 
@@ -611,6 +635,8 @@ async function showApp() {
 }
 
 function showAuthScreen() {
+  chatGeneration++; chatHistory = []; chatInit = false; chatBusy = false;
+  document.getElementById('chatMsgs').innerHTML = '';
   document.getElementById('authScreen').style.display = 'flex';
   document.getElementById('mainApp').style.display = 'none';
 }
@@ -642,27 +668,41 @@ function renderHome() {
     <div class="stat"><div class="stat-v" style="color:var(--gl)">${solved}</div><div class="stat-l">Self-resolved</div></div>
     <div class="stat"><div class="stat-v" style="color:var(--aml)">${myTickets.length}</div><div class="stat-l">My tickets</div></div>
     <div class="stat"><div class="stat-v" style="color:var(--rl)">${myOpen}</div><div class="stat-l">Open tickets</div></div>`;
-  document.getElementById('catGrid').innerHTML = CATS.map(c =>
-    `<div class="cat-card" onclick="filterCat('${c.id}')"><i class="ti ${c.ic}" style="color:${c.c}"></i><div class="cat-cn">${c.l}</div><div class="cat-cd">${c.d}</div></div>`
+  renderSuite();
+}
+
+const suiteOf = id => CATS.find(c => c.id === id)?.s || 'general';
+
+function renderSuite() {
+  const available = Object.keys(SUITES).filter(s => CATS.some(c => suiteOf(c.id) === s));
+  document.getElementById('suiteRow').innerHTML = available.length > 1 ? available.map(s =>
+    `<button class="fchip ${s === activeSuite ? 'on' : ''}" onclick="activeSuite='${s}';document.getElementById('searchIn').value='';renderSuite()">${SUITES[s]}</button>`).join('') : '';
+  document.getElementById('catGrid').innerHTML = CATS.filter(c => suiteOf(c.id) === activeSuite).map(c =>
+    `<div class="cat-card" onclick="filterCat('${esc(c.id)}')"><i class="ti ${esc(c.ic)}" style="color:${esc(c.c)}"></i><div class="cat-cn">${esc(c.l)}</div><div class="cat-cd">${esc(c.d)}</div></div>`
   ).join('');
-  renderIssueList(ISSUES);
+  renderIssueList(ISSUES.filter(i => suiteOf(i.cat) === activeSuite));
 }
 
 function renderIssueList(list) {
   document.getElementById('homeIssues').innerHTML = list.length
     ? list.map(i => {
         const bc = BC[i.cat] || BC.hardware;
-        return `<div class="issue-item" onclick="startFix('${i.id}')">
-          <i class="ti ${i.ic} ii-ico" style="color:${bc.c}"></i>
-          <div class="ii-info"><div class="ii-title">${i.t}</div><div class="ii-desc">${i.d}</div></div>
-          <span class="badge" style="background:${bc.bg};color:${bc.c}">${bc.l}</span>
+        return `<div class="issue-item" onclick="startFix('${esc(i.id)}')">
+          <i class="ti ${esc(i.ic)} ii-ico" style="color:${bc.c}"></i>
+          <div class="ii-info"><div class="ii-title">${esc(i.t)}</div><div class="ii-desc">${esc(i.d)}</div></div>
+          <span class="badge" style="background:${bc.bg};color:${bc.c}">${esc(bc.l)}</span>
         </div>`;
       }).join('')
-    : '<div style="text-align:center;padding:30px;color:var(--t3);font-size:13px">No issues found.</div>';
+    : `<div style="text-align:center;padding:24px;color:var(--t3);font-size:13px">No self-help guide for this yet.<br><br><button class="btn btn-p" onclick="go('ai')"><i class="ti ti-robot"></i>Ask the AI assistant</button><br><button class="btn btn-s" onclick="go('ticket')"><i class="ti ti-ticket"></i>Raise a ticket</button></div>`;
 }
 
 function filterCat(id) { renderIssueList(ISSUES.filter(i => i.cat === id)); document.getElementById('homeIssues').scrollIntoView({behavior:'smooth'}); }
-function doSearch(q) { renderIssueList(q.trim() ? ISSUES.filter(i => (i.t+i.d).toLowerCase().includes(q.toLowerCase())) : ISSUES); }
+function doSearch(q) {
+  const term = q.trim().toLowerCase();
+  renderIssueList(term
+    ? ISSUES.filter(i => [i.t, i.d, ...i.steps.map(s => s.s)].join(' ').toLowerCase().includes(term))
+    : ISSUES.filter(i => suiteOf(i.cat) === activeSuite));
+}
 
 // ══════════════════════════════════════════════════════
 //  TROUBLESHOOTER
@@ -694,8 +734,8 @@ function renderStep() {
   document.getElementById('stepsBody').innerHTML = `
     <div class="step-card">
       <div class="step-n">Step ${curStep+1} of ${total}</div>
-      <div class="step-txt">${step.s}</div>
-      ${step.tip ? `<div class="step-tip"><i class="ti ti-bulb" style="font-size:12px;margin-right:4px;color:var(--al)"></i>${step.tip}</div>` : ''}
+      <div class="step-txt">${renderMarkdown(step.s)}</div>
+      ${step.tip ? `<div class="step-tip"><i class="ti ti-bulb" style="font-size:12px;margin-right:4px;color:var(--al)"></i>${renderMarkdown(step.tip)}</div>` : ''}
       <div class="step-btns">
         <button class="btn btn-p green" onclick="stepDone(true)"><i class="ti ti-check"></i>Done — this fixed it!</button>
         <button class="btn btn-s" onclick="stepDone(false)">Didn't work — next step</button>
@@ -703,9 +743,14 @@ function renderStep() {
         <button class="btn btn-d" onclick="logSess('open')"><i class="ti ti-device-floppy"></i>Save & exit</button>
       </div>
     </div>
-    <div style="margin-top:9px;padding:9px 11px;background:var(--c);border:1px solid var(--bd);border-radius:8px;font-size:11px;color:var(--t3);display:flex;align-items:center;gap:7px;cursor:pointer" onclick="go('ai');qAsk('Help me with this step for ${curIssue.t.replace(/'/g,'')}: ${step.s.replace(/'/g,'').slice(0,80)}')">
+    <div style="margin-top:9px;padding:9px 11px;background:var(--c);border:1px solid var(--bd);border-radius:8px;font-size:11px;color:var(--t3);display:flex;align-items:center;gap:7px;cursor:pointer" onclick="askAboutStep()">
       <i class="ti ti-robot" style="color:var(--al);font-size:14px"></i>Ask AI for more detail →
     </div>`;
+}
+
+function askAboutStep() {
+  go('ai');
+  qAsk(`Help me with this step for "${curIssue.t}": ${curIssue.steps[curStep].s.slice(0, 300)}`);
 }
 
 function stepDone(solved) {
@@ -842,14 +887,14 @@ function renderMyTickets(filter) {
     const [sdot,slbl] = statusMeta(t.status);
     return `<div class="ticket-item" onclick="showTicketDetail('${t.id}')">
       <div class="ti-header">
-        <span class="ti-id">${t.ticket_no || 'TKT-????'}</span>
+        <span class="ti-id">${esc(t.ticket_no || 'TKT-????')}</span>
         <span class="ti-time">${fmtTime(t.created_at)}</span>
       </div>
-      <div class="ti-title">${t.title}</div>
+      <div class="ti-title">${esc(t.title)}</div>
       <div class="ti-meta">
-        <span class="badge" style="background:${bc.bg};color:${bc.c}">${bc.l}</span>
+        <span class="badge" style="background:${bc.bg};color:${bc.c}">${esc(bc.l)}</span>
         <span class="badge" style="background:${sdot.bg};color:${sdot.c}">${slbl}</span>
-        <span style="font-size:10px;color:var(--t3);margin-left:auto">${t.priority}</span>
+        <span style="font-size:10px;color:var(--t3);margin-left:auto">${esc(t.priority)}</span>
       </div>
     </div>`;
   }).join('');
@@ -870,26 +915,26 @@ async function showTicketDetail(id) {
   document.getElementById('ticketDetailBody').innerHTML = `
     <div class="detail-card">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-        <span style="font-size:15px;font-weight:700;color:var(--text)">${ticket.ticket_no}</span>
+        <span style="font-size:15px;font-weight:700;color:var(--text)">${esc(ticket.ticket_no)}</span>
         <span class="badge" style="background:${sdot.bg};color:${sdot.c}">${slbl}</span>
       </div>
-      <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:12px">${ticket.title}</div>
+      <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:12px">${esc(ticket.title)}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-        <span class="badge" style="background:${bc.bg};color:${bc.c}">${bc.l}</span>
-        <span style="font-size:11px;color:var(--t3)">${ticket.priority} priority</span>
+        <span class="badge" style="background:${bc.bg};color:${bc.c}">${esc(bc.l)}</span>
+        <span style="font-size:11px;color:var(--t3)">${esc(ticket.priority)} priority</span>
         <span style="font-size:11px;color:var(--t3)">Submitted ${fmtTime(ticket.created_at)}</span>
       </div>
       <div class="detail-label">Description</div>
-      <div class="detail-val">${ticket.description}</div>
-      ${ticket.steps_tried?`<div class="detail-label" style="margin-top:10px">Steps tried</div><div class="detail-val">${ticket.steps_tried}</div>`:''}
-      ${ticket.resolution?`<div style="margin-top:12px;padding:10px;background:rgba(22,163,74,.08);border:1px solid rgba(22,163,74,.25);border-radius:8px"><div class="detail-label" style="color:var(--gl)">Resolution from IT</div><div class="detail-val">${ticket.resolution}</div></div>`:''}
+      <div class="detail-val">${esc(ticket.description)}</div>
+      ${ticket.steps_tried?`<div class="detail-label" style="margin-top:10px">Steps tried</div><div class="detail-val">${esc(ticket.steps_tried)}</div>`:''}
+      ${ticket.resolution?`<div style="margin-top:12px;padding:10px;background:rgba(22,163,74,.08);border:1px solid rgba(22,163,74,.25);border-radius:8px"><div class="detail-label" style="color:var(--gl)">Resolution from IT</div><div class="detail-val">${esc(ticket.resolution)}</div></div>`:''}
     </div>
     <div class="detail-card">
       <div class="detail-label" style="margin-bottom:10px">Comments from IT</div>
       ${(comments||[]).length ? (comments||[]).map(c=>`
         <div class="comment-item">
-          <div class="comment-author">${c.author_name}</div>
-          <div class="comment-body">${c.body}</div>
+          <div class="comment-author">${esc(c.author_name)}</div>
+          <div class="comment-body">${esc(c.body)}</div>
           <div class="comment-time">${fmtTime(c.created_at)}</div>
         </div>`).join('') : '<p style="font-size:12px;color:var(--t3)">No comments yet. IT will respond here.</p>'}
     </div>`;
@@ -909,23 +954,9 @@ function statusMeta(s) {
 // ══════════════════════════════════════════════════════
 //  AI CHAT
 // ══════════════════════════════════════════════════════
-async function callAI(messages, sys) {
-  try {
-    const msgs = sys ? [{role:'system',content:sys},...messages] : messages;
-    const r = await fetch('/api/ai', {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({messages:msgs})
-    });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error || 'AI request failed.');
-    return d.result || d.choices?.[0]?.message?.content || 'No response received.';
-  } catch(e) { return '⚠️ AI connection issue: ' + e.message; }
-}
-
 function initChat() {
   if (chatInit) return; chatInit = true;
-  addBubble('bot', `Hi ${currentProfile?.full_name?.split(' ')[0] || 'there'}! 👋 I'm your IT support AI. Describe any tech issue and I'll walk you through fixing it. What's going wrong?`);
+  addBubble('bot', `Hi ${esc(currentProfile?.full_name?.split(' ')[0] || 'there')}! 👋 I'm your IT support AI, including Microsoft Entra and Azure. Describe any tech issue and I'll walk you through fixing it. What's going wrong?`);
 }
 function addBubble(role, html) {
   const el = document.getElementById('chatMsgs');
@@ -936,14 +967,23 @@ function addBubble(role, html) {
 }
 async function sendMsg() {
   const inp = document.getElementById('chatTxt');
-  const msg = inp.value.trim(); if (!msg) return;
-  inp.value = ''; addBubble('user', msg);
-  chatHistory.push({role:'user',content:msg});
+  const msg = inp.value.trim(); if (!msg || chatBusy) return;
+  const generation = chatGeneration;
+  chatBusy = true;
+  inp.value = ''; addBubble('user', renderMarkdown(msg));
   const thinking = addBubble('bot','<span class="spinner"></span> Thinking…');
-  const sys = 'You are an expert IT support technician for office users on Windows 10/11. Give clear, numbered troubleshooting steps. Be concise — mobile app. End by saying to escalate if steps fail.';
-  const reply = await callAI(chatHistory.slice(-8), sys);
-  thinking.querySelector('.bubble').innerHTML = reply.replace(/\n/g,'<br>');
-  chatHistory.push({role:'assistant',content:reply});
+  const messages = [...chatHistory, {role:'user',content:msg}].slice(-9);
+  try {
+    const reply = await askAssistant(sb, messages, 'user');
+    if (generation !== chatGeneration) return;
+    chatHistory = [...messages, {role:'assistant',content:reply.result}];
+    thinking.querySelector('.bubble').innerHTML = renderReply(reply);
+  } catch (e) {
+    if (generation !== chatGeneration) return;
+    thinking.querySelector('.bubble').innerHTML = '⚠️ ' + esc(e.message);
+    inp.value = msg;
+  }
+  chatBusy = false;
 }
 function qAsk(q) { document.getElementById('chatTxt').value = q; sendMsg(); }
 
@@ -961,13 +1001,13 @@ function renderHist(filter) {
     const dlbl = h.st==='solved'?'Resolved':h.st==='escalated'?'Escalated':'Saved';
     return `<div class="hist-item">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-        <span style="font-size:13px;font-weight:500;color:var(--text);flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-right:8px">${h.t}</span>
+        <span style="font-size:13px;font-weight:500;color:var(--text);flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-right:8px">${esc(h.t)}</span>
         <span style="font-size:10px;color:var(--t3)">${fmtTime(h.ts)}</span>
       </div>
       <div style="display:flex;align-items:center;gap:6px">
         <span style="width:6px;height:6px;border-radius:50%;background:${dcls};flex-shrink:0"></span>
-        <span style="font-size:11px;color:var(--t3)">${dlbl} · Step ${h.step}</span>
-        <span class="badge" style="background:${bc.bg};color:${bc.c};margin-left:auto">${bc.l}</span>
+        <span style="font-size:11px;color:var(--t3)">${dlbl} · Step ${esc(h.step)}</span>
+        <span class="badge" style="background:${bc.bg};color:${bc.c};margin-left:auto">${esc(bc.l)}</span>
       </div>
     </div>`;
   }).join('');

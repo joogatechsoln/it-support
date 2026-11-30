@@ -1,0 +1,34 @@
+# FreeLLMAPI behind an HTTPS gateway that exposes ONLY the chat endpoint.
+# FreeLLMAPI is designed as a single-user, local-first router, so its dashboard
+# and admin API must not be reachable from the internet.
+services:
+  freellmapi:
+    # For production, replace "latest" with a release tag you have tested.
+    image: ghcr.io/tashfeenahmed/freellmapi:${FREELLMAPI_VERSION:-latest}
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+    ports:
+      - "127.0.0.1:3001:3001"   # dashboard: reach it through an SSH tunnel
+    volumes:
+      - freellmapi-data:/app/server/data
+    restart: unless-stopped
+
+  gateway:
+    image: caddy:2
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      - freellmapi
+    restart: unless-stopped
+
+volumes:
+  freellmapi-data:
+  caddy-data:

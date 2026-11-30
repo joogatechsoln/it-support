@@ -186,6 +186,33 @@ tr:hover td{background:var(--c2)}
 #toast{position:fixed;bottom:20px;right:20px;background:var(--bg3);border:1px solid var(--bd2);border-radius:9px;padding:10px 15px;font-size:12px;color:var(--text);z-index:9999;opacity:0;transform:translateY(8px);transition:all .22s;pointer-events:none;display:flex;align-items:center;gap:8px;max-width:340px}
 #toast.show{opacity:1;transform:translateY(0)}
 #toast i{font-size:14px}
+.ai-meta{margin-top:8px;font-size:10px;color:var(--t3);line-height:1.5}
+.ai-meta ol{padding-left:16px}
+.ai-meta a{color:var(--al)}
+pre{background:rgba(0,0,0,.35);border:1px solid var(--bd2);border-radius:7px;padding:8px;margin:6px 0;overflow-x:auto;max-width:100%}
+pre,pre code,code{font-family:Consolas,ui-monospace,monospace!important;font-size:11px}
+code{background:rgba(0,0,0,.3);border-radius:4px;padding:1px 4px;overflow-wrap:anywhere}
+pre code{background:none;padding:0;white-space:pre;overflow-wrap:normal}
+
+/* AI ASSISTANT + GUIDES */
+#pane-assistant.on{display:flex;flex-direction:column;height:100%}
+.as-msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px;min-height:0}
+.as-msg{max-width:80%;min-width:0;padding:10px 13px;border-radius:10px;font-size:13px;line-height:1.6;background:var(--c2);border:1px solid var(--bd);overflow-wrap:anywhere}
+.as-msg.usr{align-self:flex-end;background:var(--ag);border-color:rgba(59,130,246,.35)}
+.as-msg.bot{align-self:flex-start}
+.as-note{font-size:11px;color:var(--aml);margin:8px 0}
+.as-inp{display:flex;gap:8px;align-items:flex-end}
+.as-inp textarea{flex:1;min-height:64px;max-height:200px;resize:vertical}
+.guide{background:var(--c);border:1px solid var(--bd);border-radius:var(--r2);padding:11px 14px;margin-bottom:8px}
+.guide summary{cursor:pointer;font-size:13px;font-weight:600}
+.guide .badge{margin-right:8px}
+.guide-d{font-size:11px;color:var(--t3);margin:4px 0}
+.guide ol{padding-left:20px;font-size:12px;line-height:1.6;color:var(--t2)}
+.guide li{margin:7px 0;overflow-wrap:anywhere}
+.guide-tip{color:var(--aml);font-size:11px}
+.guide-tools{display:flex;gap:8px;margin-bottom:12px}
+.guide-tools .f-in{width:auto}
+.guide-tools input.f-in{flex:1}
 </style>
 </head>
 <body>
@@ -225,6 +252,9 @@ tr:hover td{background:var(--c2)}
       <div class="nav-btn" id="nb-open" onclick="go('open')"><i class="ti ti-clock"></i>Open<span class="nb red" id="openCount">0</span></div>
       <div class="nav-btn" id="nb-inprogress" onclick="go('inprogress')"><i class="ti ti-progress"></i>In Progress<span class="nb" id="progressCount">0</span></div>
       <div class="nav-btn" id="nb-resolved" onclick="go('resolved')"><i class="ti ti-circle-check"></i>Resolved</div>
+      <div class="nav-group">Microsoft Entra &amp; Azure</div>
+      <div class="nav-btn" id="nb-assistant" onclick="go('assistant')"><i class="ti ti-robot"></i>AI Assistant</div>
+      <div class="nav-btn" id="nb-guides" onclick="go('guides')"><i class="ti ti-book"></i>Guide Library</div>
       <div class="nav-group">Reports</div>
       <div class="nav-btn" id="nb-admin" onclick="go('admin')"><i class="ti ti-chart-bar"></i>Analytics</div>
     </nav>
@@ -368,6 +398,34 @@ tr:hover td{background:var(--c2)}
         </div>
       </div>
 
+      <!-- AI ASSISTANT -->
+      <div class="pane" id="pane-assistant">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div class="pg-title">Entra &amp; Azure Assistant</div>
+          <button class="btn btn-secondary btn-sm" onclick="resetAssistant()"><i class="ti ti-plus"></i>New chat</button>
+        </div>
+        <div class="as-note">Prompts go to third-party free AI providers. Common secrets and email addresses are redacted, but not everything is caught. Never paste credentials or confidential data. Verify answers before changing production.</div>
+        <div class="as-msgs" id="asMsgs"></div>
+        <div class="as-inp">
+          <textarea class="f-in" id="asTxt" placeholder="Paste the error, AADSTS code or describe the problem. Enter sends, Shift+Enter adds a line."
+            onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAssistant()}"></textarea>
+          <button class="btn btn-primary" id="asSend" onclick="sendAssistant()"><i class="ti ti-send"></i>Send</button>
+        </div>
+      </div>
+
+      <!-- GUIDE LIBRARY -->
+      <div class="pane" id="pane-guides">
+        <div class="pg-title">Guide Library</div>
+        <div class="pg-sub">Troubleshooting guides. "Admin" guides are hidden from regular users. Verify steps against current Microsoft documentation.</div>
+        <div class="guide-tools">
+          <input class="f-in" id="guideSearch" placeholder="Search guides, error codes, commands…" oninput="renderGuides()"/>
+          <select class="f-in" id="guideSuite" onchange="renderGuides()">
+            <option value="">All suites</option><option value="entra">Microsoft Entra</option><option value="azure">Microsoft Azure</option><option value="general">General IT</option>
+          </select>
+        </div>
+        <div id="guideList"></div>
+      </div>
+
       <!-- ANALYTICS -->
       <div class="pane" id="pane-admin">
         <div class="pg-title">Analytics</div>
@@ -399,6 +457,7 @@ tr:hover td{background:var(--c2)}
 <div class="realtime-alert" id="rtAlert"><i class="ti ti-bell"></i><span id="rtAlertMsg">New ticket received</span></div>
 <div id="toast"><i class="ti ti-info-circle" id="toastIcon"></i><span id="toastMsg"></span></div>
 
+<script src="./common.js"></script>
 <script>
 // ══════════════════════════════════════════════════════
 //  CONFIG — replace with your Supabase project values
@@ -427,7 +486,8 @@ const BC = {
   display:{bg:'rgba(234,88,12,.15)',c:'#fb923c',l:'Display'},
   security:{bg:'rgba(220,38,38,.15)',c:'#f87171',l:'Security'},
 };
-let CATS = Object.entries(BC).map(([id,m]) => ({id,l:m.l,c:m.c}));
+let CATS = Object.entries(BC).map(([id,m]) => ({id,l:m.l,c:m.c,s:'general'}));
+const SUITES = {general:'General IT', entra:'Microsoft Entra', azure:'Microsoft Azure'};
 
 // ══════════════════════════════════════════════════════
 //  AUTH
@@ -466,6 +526,7 @@ async function doLogin() {
 }
 
 async function doSignout() {
+  resetAssistant();
   if (realtimeSub) sb.removeChannel(realtimeSub);
   if (presenceTimer) clearInterval(presenceTimer);
   if (currentAdmin) await sb.from('profiles').update({ availability_status:'offline', last_seen_at:new Date().toISOString() }).eq('id', currentAdmin.id);
@@ -490,7 +551,7 @@ async function showApp() {
 //  DATA LOADING
 // ══════════════════════════════════════════════════════
 async function refreshAll() {
-  await Promise.all([loadTickets(), loadUsers(), loadSessions(), loadSupportCategories()]);
+  await Promise.all([loadTickets(), loadUsers(), loadSessions(), loadSupportCategories(), loadGuides()]);
   renderDashboard();
   renderCurrentPane();
 }
@@ -514,7 +575,7 @@ async function loadSessions() {
 async function loadSupportCategories() {
   const { data, error } = await sb.from('support_categories').select('*').eq('is_active', true).order('sort_order');
   if (error || !data?.length) return;
-  CATS = data.map(c => ({id:c.id,l:c.label,c:c.color || '#60a5fa'}));
+  CATS = data.map(c => ({id:c.id,l:c.label,c:c.color || '#60a5fa',s:c.suite || 'general'}));
   CATS.forEach(c => {
     BC[c.id] = BC[c.id] || {bg:'rgba(37,99,235,.15)',c:c.c,l:c.l};
     BC[c.id].l = c.l;
@@ -527,7 +588,10 @@ function renderCategoryFilters() {
   const filter = document.getElementById('catFilter');
   if (!filter) return;
   const selected = filter.value;
-  filter.innerHTML = '<option value="">All categories</option>' + CATS.map(c => `<option value="${c.id}">${c.l}</option>`).join('');
+  filter.innerHTML = '<option value="">All categories</option>' + Object.entries(SUITES).map(([s,label]) => {
+    const opts = CATS.filter(c => (c.s || 'general') === s).map(c => `<option value="${esc(c.id)}">${esc(c.l)}</option>`).join('');
+    return opts ? `<optgroup label="${label}">${opts}</optgroup>` : '';
+  }).join('');
   if (CATS.some(c => c.id === selected)) filter.value = selected;
 }
 
@@ -588,7 +652,7 @@ function showRtAlert(msg) {
 // ══════════════════════════════════════════════════════
 //  NAVIGATION
 // ══════════════════════════════════════════════════════
-const PANE_TITLES = {dashboard:'Dashboard',tickets:'All Tickets',ticketdetail:'Ticket Detail',open:'Open Tickets',inprogress:'In Progress',resolved:'Resolved',users:'Users',admin:'Analytics'};
+const PANE_TITLES = {assistant:'AI Assistant',guides:'Guide Library',dashboard:'Dashboard',tickets:'All Tickets',ticketdetail:'Ticket Detail',open:'Open Tickets',inprogress:'In Progress',resolved:'Resolved',users:'Users',admin:'Analytics'};
 
 function go(name) {
   document.querySelectorAll('.pane').forEach(p => p.classList.remove('on'));
@@ -611,6 +675,7 @@ function renderCurrentPane() {
   else if (id === 'resolved') renderResolvedTable();
   else if (id === 'users') renderUsersTable();
   else if (id === 'admin') renderAnalytics();
+  else if (id === 'guides') renderGuides();
 }
 
 // ══════════════════════════════════════════════════════
@@ -638,9 +703,9 @@ function renderDashboard() {
   const ub = document.getElementById('urgentBody');
   ub.innerHTML = urgent.length ? urgent.map(t=>`
     <tr style="cursor:pointer" onclick="showTicketDetail('${t.id}')">
-      <td style="color:var(--al);font-weight:600">${t.ticket_no||'—'}</td>
-      <td style="max-width:160px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${t.title}</td>
-      <td>${t.user_name}</td>
+      <td style="color:var(--al);font-weight:600">${esc(t.ticket_no||'—')}</td>
+      <td style="max-width:160px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(t.title)}</td>
+      <td>${esc(t.user_name)}</td>
       <td>${priPill(t.priority)}</td>
       <td>${statusPill(t.status)}</td>
     </tr>`).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--t3);padding:16px">No urgent tickets</td></tr>';
@@ -650,25 +715,22 @@ function renderDashboard() {
   rb.innerHTML = allTickets.slice(0,8).map(t=>{
     const bc=BC[t.category]||BC.hardware;
     return `<tr style="cursor:pointer" onclick="showTicketDetail('${t.id}')">
-      <td style="color:var(--al);font-weight:600">${t.ticket_no||'—'}</td>
-      <td><span class="badge" style="background:${bc.bg};color:${bc.c}">${bc.l}</span></td>
+      <td style="color:var(--al);font-weight:600">${esc(t.ticket_no||'—')}</td>
+      <td><span class="badge" style="background:${bc.bg};color:${bc.c}">${esc(bc.l)}</span></td>
       <td>${statusPill(t.status)}</td>
       <td style="color:var(--t3)">${fmtTime(t.created_at)}</td>
     </tr>`;
   }).join('');
 
   // Category chart
-  const cats = CATS.map(c => c.id);
-  const catCounts = {}; cats.forEach(c=>catCounts[c]=allTickets.filter(t=>t.category===c).length);
-  const maxV = Math.max(...Object.values(catCounts),1);
-  const colors=CATS.map(c => c.c || '#60a5fa');
-  const catLabels=Object.fromEntries(CATS.map(c => [c.id, c.l]));
-  document.getElementById('catChart').innerHTML = cats.map((c,i)=>`
+  const used = usedCategories();
+  const maxV = Math.max(...used.map(c => c.n),1);
+  document.getElementById('catChart').innerHTML = used.map(c=>`
     <div class="bar-row">
-      <span class="bar-lbl">${catLabels[c]}</span>
-      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(catCounts[c]/maxV*100)}%;background:${colors[i]}"></div></div>
-      <span class="bar-val">${catCounts[c]}</span>
-    </div>`).join('');
+      <span class="bar-lbl">${esc(c.l)}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(c.n/maxV*100)}%;background:${esc(c.c)}"></div></div>
+      <span class="bar-val">${c.n}</span>
+    </div>`).join('') || '<p style="font-size:12px;color:var(--t3)">No tickets yet.</p>';
 
   renderTeamList();
 }
@@ -687,8 +749,8 @@ function renderTeamList() {
     const [bg,tc] = colors[i % colors.length];
     return `
       <div class="team-item">
-        <div class="team-ava" style="background:${bg};color:${tc}">${initials(p.full_name || 'IT')}</div>
-        <div class="team-name">${p.full_name || 'IT Admin'} <span style="font-size:9px;color:var(--t3)">${active} active</span></div>
+        <div class="team-ava" style="background:${bg};color:${tc}">${esc(initials(p.full_name || 'IT'))}</div>
+        <div class="team-name">${esc(p.full_name || 'IT Admin')} <span style="font-size:9px;color:var(--t3)">${active} active</span></div>
         <span class="t-status ${meta.cls}">${meta.label}</span>
       </div>`;
   }).join('');
@@ -725,10 +787,10 @@ function renderTicketsTable(data) {
   body.innerHTML = data.map(t => {
     const bc = BC[t.category]||BC.hardware;
     return `<tr style="cursor:pointer" onclick="showTicketDetail('${t.id}')">
-      <td style="color:var(--al);font-weight:600">${t.ticket_no||'—'}</td>
-      <td style="max-width:200px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${t.title}</td>
-      <td>${t.user_name}</td>
-      <td><span class="badge" style="background:${bc.bg};color:${bc.c}">${bc.l}</span></td>
+      <td style="color:var(--al);font-weight:600">${esc(t.ticket_no||'—')}</td>
+      <td style="max-width:200px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(t.title)}</td>
+      <td>${esc(t.user_name)}</td>
+      <td><span class="badge" style="background:${bc.bg};color:${bc.c}">${esc(bc.l)}</span></td>
       <td>${priPill(t.priority)}</td>
       <td>${statusPill(t.status)}</td>
       <td style="color:var(--t3)">${fmtTime(t.created_at)}</td>
@@ -744,11 +806,11 @@ function renderSimpleTable(bodyId, data, cols, showOpen) {
     const bc=BC[t.category]||BC.hardware;
     const priC={Critical:'#f87171',High:'#fb923c',Medium:'#fbbf24',Low:'#94a3b8'}[t.priority]||'#94a3b8';
     return `<tr style="cursor:pointer" onclick="showTicketDetail('${t.id}')">
-      <td style="color:var(--al);font-weight:600">${t.ticket_no||'—'}</td>
-      <td style="max-width:180px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${t.title}</td>
-      <td>${t.user_name}</td>
-      <td>${cols.includes('category')?`<span class="badge" style="background:${bc.bg};color:${bc.c}">${bc.l}</span>`:(adminNameById(t.assigned_to)||'<span style="color:var(--t3)">Unassigned</span>')}</td>
-      <td style="color:${priC};font-weight:600;font-size:11px">${t.priority}</td>
+      <td style="color:var(--al);font-weight:600">${esc(t.ticket_no||'—')}</td>
+      <td style="max-width:180px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(t.title)}</td>
+      <td>${esc(t.user_name)}</td>
+      <td>${cols.includes('category')?`<span class="badge" style="background:${bc.bg};color:${bc.c}">${esc(bc.l)}</span>`:(esc(adminNameById(t.assigned_to))||'<span style="color:var(--t3)">Unassigned</span>')}</td>
+      <td style="color:${priC};font-weight:600;font-size:11px">${esc(t.priority)}</td>
       <td style="color:var(--t3)">${fmtTime(cols.includes('updated_at')?t.updated_at:t.created_at)}</td>
       <td><button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();showTicketDetail('${t.id}')"><i class="ti ti-eye"></i></button></td>
     </tr>`;
@@ -762,11 +824,11 @@ function renderResolvedTable() {
   body.innerHTML = data.map(t=>{
     const bc=BC[t.category]||BC.hardware;
     return `<tr style="cursor:pointer" onclick="showTicketDetail('${t.id}')">
-      <td style="color:var(--al);font-weight:600">${t.ticket_no||'—'}</td>
-      <td>${t.title}</td>
-      <td>${t.user_name}</td>
-      <td><span class="badge" style="background:${bc.bg};color:${bc.c}">${bc.l}</span></td>
-      <td style="color:var(--t3);max-width:200px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${t.resolution||'—'}</td>
+      <td style="color:var(--al);font-weight:600">${esc(t.ticket_no||'—')}</td>
+      <td>${esc(t.title)}</td>
+      <td>${esc(t.user_name)}</td>
+      <td><span class="badge" style="background:${bc.bg};color:${bc.c}">${esc(bc.l)}</span></td>
+      <td style="color:var(--t3);max-width:200px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(t.resolution||'—')}</td>
       <td style="color:var(--t3)">${fmtTime(t.updated_at)}</td>
     </tr>`;
   }).join('');
@@ -787,6 +849,7 @@ async function showTicketDetail(id) {
 
   // Action buttons
   document.getElementById('detailActions').innerHTML = `
+    <button class="btn btn-primary btn-sm" onclick="diagnoseTicket('${id}')"><i class="ti ti-robot"></i>Diagnose with AI</button>
     <button class="btn btn-success btn-sm" onclick="quickStatus('${id}','resolved')"><i class="ti ti-circle-check"></i>Mark Resolved</button>
     <button class="btn btn-danger btn-sm" onclick="quickStatus('${id}','closed')"><i class="ti ti-x"></i>Close</button>`;
 
@@ -795,20 +858,20 @@ async function showTicketDetail(id) {
     <div class="detail-card">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px">
         <div>
-          <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:6px">${t.title}</div>
+          <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:6px">${esc(t.title)}</div>
           <div style="display:flex;gap:7px;flex-wrap:wrap">
-            <span class="badge" style="background:${bc.bg};color:${bc.c}">${bc.l}</span>
+            <span class="badge" style="background:${bc.bg};color:${bc.c}">${esc(bc.l)}</span>
             ${priPill(t.priority)}
             ${statusPill(t.status)}
           </div>
         </div>
       </div>
-      <div class="detail-row"><div class="detail-lbl">Submitted by</div><div class="detail-val">${t.user_name} · ${t.user_email}</div></div>
+      <div class="detail-row"><div class="detail-lbl">Submitted by</div><div class="detail-val">${esc(t.user_name)} · ${esc(t.user_email)}</div></div>
       <div class="detail-row"><div class="detail-lbl">Date</div><div class="detail-val">${fmtTime(t.created_at)}</div></div>
-      <div class="detail-row"><div class="detail-lbl">Description</div><div class="detail-val">${t.description}</div></div>
-      ${t.steps_tried?`<div class="detail-row"><div class="detail-lbl">Steps user already tried</div><div class="detail-val" style="white-space:pre-line">${t.steps_tried}</div></div>`:''}
-      ${t.photo_urls?.length?`<div class="detail-row"><div class="detail-lbl">Photos attached</div><div class="photo-strip">${t.photo_urls.map(u=>`<img src="${u}" onclick="window.open('${u}')" alt="photo"/>`).join('')}</div></div>`:''}
-      ${t.resolution?`<div class="detail-row"><div class="detail-lbl" style="color:var(--gl)">Resolution</div><div class="detail-val">${t.resolution}</div></div>`:''}
+      <div class="detail-row"><div class="detail-lbl">Description</div><div class="detail-val">${esc(t.description)}</div></div>
+      ${t.steps_tried?`<div class="detail-row"><div class="detail-lbl">Steps user already tried</div><div class="detail-val" style="white-space:pre-line">${esc(t.steps_tried)}</div></div>`:''}
+      ${t.photo_urls?.length?`<div class="detail-row"><div class="detail-lbl">Photos attached</div><div class="photo-strip">${t.photo_urls.map(u=>`<img src="${esc(safeUrl(u))}" onclick="window.open(this.src,'_blank','noopener')" alt="photo"/>`).join('')}</div></div>`:''}
+      ${t.resolution?`<div class="detail-row"><div class="detail-lbl" style="color:var(--gl)">Resolution</div><div class="detail-val">${esc(t.resolution)}</div></div>`:''}
     </div>
 
     <div class="detail-card">
@@ -849,20 +912,20 @@ async function showTicketDetail(id) {
         <div class="detail-lbl">Assign to</div>
         <select class="assign-select" onchange="updateField('${id}','assigned_to',this.value||null)">
           <option value="">Unassigned</option>
-          ${admins.map(p=>`<option value="${p.id}" ${t.assigned_to===p.id?'selected':''}>${p.full_name || p.id}</option>`).join('')}
+          ${admins.map(p=>`<option value="${p.id}" ${t.assigned_to===p.id?'selected':''}>${esc(p.full_name || p.id)}</option>`).join('')}
         </select>
       </div>
       <div class="detail-row">
         <div class="detail-lbl">Resolution note</div>
-        <textarea class="f-in" id="resolutionTxt" placeholder="Describe what fixed it…" style="min-height:65px">${t.resolution||''}</textarea>
+        <textarea class="f-in" id="resolutionTxt" placeholder="Describe what fixed it…" style="min-height:65px">${esc(t.resolution||'')}</textarea>
         <button class="btn btn-success btn-sm" style="margin-top:6px;width:100%;justify-content:center" onclick="saveResolution('${id}')"><i class="ti ti-device-floppy"></i>Save resolution</button>
       </div>
     </div>
     <div class="detail-card">
       <h3><i class="ti ti-info-circle"></i>Ticket info</h3>
-      <div class="detail-row"><div class="detail-lbl">Ticket #</div><div class="detail-val">${t.ticket_no||'—'}</div></div>
-      <div class="detail-row"><div class="detail-lbl">Category</div><div class="detail-val">${(BC[t.category]||BC.hardware).l}</div></div>
-      <div class="detail-row"><div class="detail-lbl">Assigned to</div><div class="detail-val">${adminNameById(t.assigned_to)||'Unassigned'}</div></div>
+      <div class="detail-row"><div class="detail-lbl">Ticket #</div><div class="detail-val">${esc(t.ticket_no||'—')}</div></div>
+      <div class="detail-row"><div class="detail-lbl">Category</div><div class="detail-val">${esc((BC[t.category]||BC.hardware).l)}</div></div>
+      <div class="detail-row"><div class="detail-lbl">Assigned to</div><div class="detail-val">${esc(adminNameById(t.assigned_to)||'Unassigned')}</div></div>
       <div class="detail-row"><div class="detail-lbl">Submitted</div><div class="detail-val">${fmtTime(t.created_at)}</div></div>
       <div class="detail-row"><div class="detail-lbl">Last updated</div><div class="detail-val">${fmtTime(t.updated_at)}</div></div>
     </div>`;
@@ -878,10 +941,10 @@ async function loadComments(ticketId) {
   el.innerHTML = data.map(c=>`
     <div class="comment-item">
       <div class="comment-author">
-        ${c.author_name}
+        ${esc(c.author_name)}
         ${c.is_internal?'<span class="comment-internal">Internal note</span>':''}
       </div>
-      <div class="comment-body">${c.body}</div>
+      <div class="comment-body">${esc(c.body)}</div>
       <div class="comment-time">${fmtTime(c.created_at)}</div>
     </div>`).join('');
 }
@@ -937,10 +1000,10 @@ function renderUsersTable() {
   body.innerHTML = allProfiles.map(p=>{
     const ticketCount = allTickets.filter(t=>t.user_id===p.id).length;
     return `<tr>
-      <td>${p.full_name||'—'}</td>
-      <td style="color:var(--t3)">${p.email || p.id}</td>
-      <td><span class="badge" style="background:${p.role==='admin'?'rgba(124,58,237,.15)':'rgba(37,99,235,.15)'};color:${p.role==='admin'?'#a78bfa':'#60a5fa'}">${p.role}</span></td>
-      <td style="color:var(--t3)">${p.department||'—'}</td>
+      <td>${esc(p.full_name||'—')}</td>
+      <td style="color:var(--t3)">${esc(p.email || p.id)}</td>
+      <td><span class="badge" style="background:${p.role==='admin'?'rgba(124,58,237,.15)':'rgba(37,99,235,.15)'};color:${p.role==='admin'?'#a78bfa':'#60a5fa'}">${esc(p.role)}</span></td>
+      <td style="color:var(--t3)">${esc(p.department||'—')}</td>
       <td>${ticketCount}</td>
       <td style="color:var(--t3)">${fmtTime(p.created_at)}</td>
       <td>
@@ -974,17 +1037,14 @@ function renderAnalytics() {
     <div class="stat"><div class="stat-v" style="color:var(--rl)">${critical}</div><div class="stat-l"><i class="ti ti-alert-triangle" style="color:var(--rl)"></i>Critical</div></div>
     <div class="stat"><div class="stat-v">${selfSolved}/${escalated}</div><div class="stat-l"><i class="ti ti-tool" style="color:var(--al)"></i>Self fix / escalated</div></div>`;
 
-  const cats=CATS.map(c => c.id);
-  const catCounts={}; cats.forEach(c=>catCounts[c]=allTickets.filter(t=>t.category===c).length);
-  const maxV=Math.max(...Object.values(catCounts),1);
-  const colors=CATS.map(c => c.c || '#60a5fa');
-  const catLabels=Object.fromEntries(CATS.map(c => [c.id, c.l]));
-  document.getElementById('bigCatChart').innerHTML=cats.map((c,i)=>`
+  const used=usedCategories();
+  const maxV=Math.max(...used.map(c=>c.n),1);
+  document.getElementById('bigCatChart').innerHTML=used.map(c=>`
     <div class="bar-row" style="margin-bottom:10px">
-      <span class="bar-lbl" style="min-width:90px">${catLabels[c]}</span>
-      <div class="bar-track" style="height:8px"><div class="bar-fill" style="width:${Math.round(catCounts[c]/maxV*100)}%;background:${colors[i]}"></div></div>
-      <span class="bar-val" style="min-width:24px">${catCounts[c]}</span>
-    </div>`).join('');
+      <span class="bar-lbl" style="min-width:120px">${esc(c.l)}</span>
+      <div class="bar-track" style="height:8px"><div class="bar-fill" style="width:${Math.round(c.n/maxV*100)}%;background:${esc(c.c)}"></div></div>
+      <span class="bar-val" style="min-width:24px">${c.n}</span>
+    </div>`).join('') || '<p style="font-size:12px;color:var(--t3)">No tickets yet.</p>';
 
   const statuses=[['open','Open','#fbbf24'],['in_progress','In Progress','#60a5fa'],['resolved','Resolved','#4ade80'],['closed','Closed','#94a3b8']];
   const sMax=Math.max(...statuses.map(([s])=>allTickets.filter(t=>t.status===s).length),1);
@@ -999,6 +1059,93 @@ function renderAnalytics() {
     <div class="bar-row"><span class="bar-lbl">${p}</span>
     <div class="bar-track"><div class="bar-fill" style="width:${Math.round(allTickets.filter(t=>t.priority===p).length/pMax*100)}%;background:${c}"></div></div>
     <span class="bar-val">${allTickets.filter(t=>t.priority===p).length}</span></div>`).join('');
+}
+
+// ══════════════════════════════════════════════════════
+//  AI ASSISTANT (Entra + Azure)
+// ══════════════════════════════════════════════════════
+let asHistory = [], asBusy = false, asGeneration = 0;
+
+function addAssistantMsg(role, html) {
+  const box = document.getElementById('asMsgs');
+  const el = document.createElement('div');
+  el.className = 'as-msg ' + role;
+  el.innerHTML = html;
+  box.appendChild(el);
+  box.scrollTop = box.scrollHeight;
+  return el;
+}
+
+function resetAssistant() {
+  asGeneration++; asBusy = false; asHistory = [];
+  document.getElementById('asSend').disabled = false;
+  document.getElementById('asMsgs').innerHTML = '';
+  document.getElementById('asTxt').value = '';
+}
+
+async function sendAssistant() {
+  const input = document.getElementById('asTxt');
+  const text = input.value.trim();
+  if (!text || asBusy) return;
+  const generation = asGeneration;
+  asBusy = true; document.getElementById('asSend').disabled = true;
+  input.value = '';
+  addAssistantMsg('usr', renderMarkdown(text));
+  const pending = addAssistantMsg('bot', '<span class="spinner"></span> Searching and thinking…');
+  const messages = [...asHistory, {role:'user', content:text}].slice(-11);
+  try {
+    const reply = await askAssistant(sb, messages, 'admin');
+    if (generation !== asGeneration) return;
+    asHistory = [...messages, {role:'assistant', content:reply.result}];
+    pending.innerHTML = renderReply(reply);
+  } catch (e) {
+    if (generation !== asGeneration) return;
+    pending.innerHTML = '⚠️ ' + esc(e.message);
+    input.value = text; // keep the question so it can be retried
+  }
+  asBusy = false; document.getElementById('asSend').disabled = false;
+}
+
+// Prefills only. The admin reviews (and can trim) the text before anything is sent.
+// Requester name, email, comments and photos are not included.
+function diagnoseTicket(id) {
+  const t = allTickets.find(x => x.id === id);
+  if (!t) return;
+  resetAssistant();
+  go('assistant');
+  document.getElementById('asTxt').value =
+    `Help me troubleshoot this support ticket.\nCategory: ${(BC[t.category]||{l:t.category}).l}\nPriority: ${t.priority}\nTitle: ${t.title}\nDescription: ${t.description}` +
+    (t.steps_tried ? `\nAlready tried:\n${t.steps_tried}` : '');
+  toast('Review the text, remove anything sensitive, then press Send', 'ti-eye');
+}
+
+// ══════════════════════════════════════════════════════
+//  GUIDE LIBRARY
+// ══════════════════════════════════════════════════════
+let allGuides = [];
+
+async function loadGuides() {
+  const { data, error } = await sb.from('support_issues').select('*').eq('is_active', true).order('sort_order');
+  if (!error) allGuides = data || [];
+}
+
+function renderGuides() {
+  const q = document.getElementById('guideSearch').value.trim().toLowerCase();
+  const suite = document.getElementById('guideSuite').value;
+  const list = allGuides.filter(g => {
+    const cat = CATS.find(c => c.id === g.category_id);
+    if (suite && (cat?.s || 'general') !== suite) return false;
+    const hay = [g.title, g.description, cat?.l, ...(g.steps || []).map(s => `${s.s} ${s.tip || ''}`)].join(' ').toLowerCase();
+    return !q || hay.includes(q);
+  });
+  document.getElementById('guideList').innerHTML = list.map(g => {
+    const cat = CATS.find(c => c.id === g.category_id);
+    return `<details class="guide">
+      <summary><span class="badge" style="background:var(--c3);color:${esc(cat?.c || '#60a5fa')}">${esc(cat?.l || g.category_id)}</span>${esc(g.title)}${g.audience === 'admin' ? ' · <span style="color:var(--aml);font-size:11px">Admin</span>' : ''}</summary>
+      <div class="guide-d">${esc(g.description)}</div>
+      <ol>${(g.steps || []).map(s => `<li>${renderMarkdown(s.s)}${s.tip ? `<div class="guide-tip">${renderMarkdown(s.tip)}</div>` : ''}</li>`).join('')}</ol>
+    </details>`;
+  }).join('') || '<p style="font-size:12px;color:var(--t3)">No guides found. Run supabase-microsoft-content.sql, or ask the AI Assistant.</p>';
 }
 
 // ══════════════════════════════════════════════════════
@@ -1028,6 +1175,9 @@ function exportCSV() {
 // ══════════════════════════════════════════════════════
 //  HELPERS
 // ══════════════════════════════════════════════════════
+function usedCategories() {
+  return CATS.map(c => ({...c, n:allTickets.filter(t => t.category === c.id).length})).filter(c => c.n).sort((x,y) => y.n - x.n);
+}
 function adminNameById(id) {
   if (!id) return '';
   const p = allProfiles.find(x => x.id === id);
@@ -1048,12 +1198,12 @@ function statusPill(s) {
   const m={open:'pill-open',in_progress:'pill-progress',resolved:'pill-resolved',closed:'pill-closed'};
   const d={open:'dot-o',in_progress:'dot-p',resolved:'dot-r',closed:'dot-c'};
   const l={open:'Open',in_progress:'In Progress',resolved:'Resolved',closed:'Closed'};
-  return `<span class="pill ${m[s]||'pill-open'}"><span class="dot ${d[s]||'dot-o'}"></span>${l[s]||s}</span>`;
+  return `<span class="pill ${m[s]||'pill-open'}"><span class="dot ${d[s]||'dot-o'}"></span>${esc(l[s]||s)}</span>`;
 }
 function priPill(p) {
   const c={Critical:'#f87171',High:'#fb923c',Medium:'#fbbf24',Low:'#94a3b8'}[p]||'#94a3b8';
   const bg={Critical:'rgba(239,68,68,.12)',High:'rgba(234,88,12,.12)',Medium:'rgba(245,158,11,.12)',Low:'rgba(100,116,139,.12)'}[p]||'rgba(100,116,139,.12)';
-  return `<span class="badge" style="background:${bg};color:${c}">${p}</span>`;
+  return `<span class="badge" style="background:${bg};color:${c}">${esc(p)}</span>`;
 }
 function fmtTime(ts) {
   if (!ts) return '—';

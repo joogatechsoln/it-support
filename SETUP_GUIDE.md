@@ -23,6 +23,9 @@ Complete setup takes about 10 minutes.
 4. Copy the entire contents and paste into the SQL editor
 5. Click **Run** (or press Ctrl+Enter)
 6. You should see: `Success. No rows returned`
+7. Repeat with `supabase-microsoft-content.sql` to add the Microsoft Entra and Azure guides
+
+Already running an older version? Run `supabase-security-fix.sql` first, **immediately** (see README).
 
 ---
 
@@ -142,7 +145,7 @@ For production, set up a custom SMTP so emails come from your domain:
 |------|----------|-------|
 | `mobile-app.html` | `SUPABASE_URL` | Your project URL |
 | `mobile-app.html` | `SUPABASE_ANON_KEY` | Your anon key |
-| Vercel environment | `RAPIDAPI_KEY` | Optional, required only for AI chat |
+| Vercel environment | `FREELLMAPI_BASE_URL`, `FREELLMAPI_API_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Optional, required only for AI chat (see README) |
 | `desktop-admin.html` | `SUPABASE_URL` | Your project URL |
 | `desktop-admin.html` | `SUPABASE_ANON_KEY` | Your anon key |
 

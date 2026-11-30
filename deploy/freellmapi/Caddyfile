@@ -1,0 +1,12 @@
+{$DOMAIN} {
+	@chat {
+		method POST
+		path /v1/chat/completions
+	}
+	handle @chat {
+		reverse_proxy freellmapi:3001
+	}
+	handle {
+		respond "Not found" 404
+	}
+}

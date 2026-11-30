@@ -26,9 +26,7 @@ set email = u.email
 from auth.users u
 where p.id = u.id and p.email is null;
 
-drop function if exists public.is_admin(uuid);
-
-create function public.is_admin(check_user_id uuid)
+create or replace function public.is_admin(check_user_id uuid)
 returns boolean
 language sql
 stable
@@ -68,14 +66,14 @@ create policy "Admins can update profiles"
 
 -- Auto-create profile on signup
 create or replace function public.handle_new_user()
-returns trigger language plpgsql security definer as $$
+returns trigger language plpgsql security definer set search_path = public as $$
 begin
   insert into public.profiles (id, email, full_name, role, department)
   values (
     new.id,
     new.email,
     coalesce(new.raw_user_meta_data->>'full_name', split_part(new.email, '@', 1)),
-    coalesce(new.raw_user_meta_data->>'role', 'user'),
+    'user', -- never trust signup metadata for the role
     new.raw_user_meta_data->>'department'
   );
   return new;
@@ -86,6 +84,25 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
+
+
+-- Only an admin (or the SQL editor / service role) may change a role.
+create or replace function public.protect_profile_role()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  if new.role is distinct from old.role
+     and auth.uid() is not null
+     and not public.is_admin(auth.uid()) then
+    raise exception 'Only an administrator can change roles';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists protect_profile_role_trigger on public.profiles;
+create trigger protect_profile_role_trigger
+  before update on public.profiles
+  for each row execute procedure public.protect_profile_role();
 
 
 -- DYNAMIC SUPPORT CONTENT (mobile troubleshooter)
@@ -112,6 +129,9 @@ create table if not exists public.support_issues (
   updated_at  timestamptz default now()
 );
 
+alter table public.support_categories add column if not exists suite text not null default 'general';
+alter table public.support_issues add column if not exists audience text not null default 'user';  -- 'user' | 'admin'
+
 alter table public.support_categories enable row level security;
 alter table public.support_issues enable row level security;
 
@@ -123,7 +143,7 @@ create policy "Authenticated users can view support categories"
 drop policy if exists "Authenticated users can view support issues" on public.support_issues;
 create policy "Authenticated users can view support issues"
   on public.support_issues for select
-  using (auth.role() = 'authenticated');
+  using (auth.role() = 'authenticated' and (audience = 'user' or public.is_admin(auth.uid())));
 
 drop policy if exists "Admins manage support categories" on public.support_categories;
 create policy "Admins manage support categories"
@@ -300,7 +320,7 @@ alter table public.tickets enable row level security;
 drop policy if exists "Users can insert own tickets" on public.tickets;
 create policy "Users can insert own tickets"
   on public.tickets for insert
-  with check (auth.uid() = user_id or user_id is null);
+  with check (auth.uid() = user_id);
 
 drop policy if exists "Users can view own tickets" on public.tickets;
 create policy "Users can view own tickets"
@@ -348,7 +368,14 @@ create policy "Admins can view all comments"
 drop policy if exists "Anyone authenticated can insert comments" on public.comments;
 create policy "Anyone authenticated can insert comments"
   on public.comments for insert
-  with check (auth.uid() = author_id);
+  with check (
+    auth.uid() = author_id and (
+      public.is_admin(auth.uid()) or (
+        not is_internal and
+        exists (select 1 from public.tickets t where t.id = ticket_id and t.user_id = auth.uid())
+      )
+    )
+  );
 
 
 -- ── SESSIONS (troubleshoot log) ───────────────────────────
